@@ -20,6 +20,8 @@ export default defineConfig({
   },
 
   themeConfig: {
+    // Niente titolo testuale a sinistra: la home parla da sola.
+    siteTitle: false,
     nav: [
       { text: 'Il libro', link: '/capitoli/00-leggere-le-firme', activeMatch: '/capitoli/' },
       { text: 'Guida', link: '/guida' },

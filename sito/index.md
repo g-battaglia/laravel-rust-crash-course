@@ -4,27 +4,27 @@ layout: home
 hero:
   name: "Laravel Rust Crash Course"
   text: "Da FastAPI a Laravel Rust in un pomeriggio"
-  tagline: Sintesi italiana dei docs ufficiali, scritta per chi sviluppa in Python e non ha mai toccato Rust.
+  tagline: 14 capitoli in italiano che partono da ciò che sai di Python e arrivano al deploy, con un paragone accanto a ogni concetto Rust.
   actions:
     - theme: brand
       text: Inizia a leggere
       link: /capitoli/00-leggere-le-firme
     - theme: alt
-      text: Come usare questo sito
-      link: /guida
+      text: Cheat-sheet FastAPI ↔ Laravel
+      link: /capitoli/13-appendici
     - theme: alt
       text: GitHub
       link: https://github.com/g-battaglia/laravel-rust-crash-course
 
 features:
-  - title: 14 capitoli, zero prerequisiti Rust
-    details: Si parte da come leggere Result/Json/Vec e si arriva al deploy, con un paragone Python accanto a ogni concetto nuovo.
-  - title: Solo informativo, niente compiti
-    details: Spiegazioni con codice commentato, tabelle di conversione FastAPI ↔ Laravel e catalogo degli errori tipici.
-  - title: Ricerca integrata e navigazione sequenziale
-    details: Cerca in tutto il libro dalla barra in alto, oppure seguilo in ordine con i pulsanti precedente/successivo.
+  - title: Leggi i tipi senza studiare Rust
+    details: Il capitolo 00 smonta Result/Json/Vec pezzo per pezzo. Da lì in poi, ogni firma del framework si legge da sola.
+  - title: Un progetto vero che cresce con te
+    details: Installazione, rotte, ORM, auth, code e deploy si accumulano capitolo dopo capitolo, fino al mini-progetto finale nelle appendici.
+  - title: Trova subito ciò che serve
+    details: Ricerca in tutto il libro, capitoli in sequenza e tabelle di conversione FastAPI ↔ Laravel per quando hai fretta.
 ---
 
 ## Da dove cominciare
 
-Se è la prima visita, segui l'ordine proposto: il [capitolo 00](/capitoli/00-leggere-le-firme) insegna a leggere le firme dei tipi, il resto del libro dà per acquisite quelle quattro idee. La [guida](/guida) spiega struttura del libro, versione EPUB e come contribuire.
+Due punti di ingresso, niente percorso obbligato: se Rust ti è nuovo, segui l'ordine dal [capitolo 00](/capitoli/00-leggere-le-firme); se cerchi solo una traduzione al volo, apri la [cheat-sheet](/capitoli/13-appendici).
