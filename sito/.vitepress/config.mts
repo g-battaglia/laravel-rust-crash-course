@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   title: 'Laravel Rust Crash Course',
   description:
-    'Da FastAPI a Laravel Rust in un pomeriggio: sintesi italiana dei docs ufficiali per chi sviluppa in Python.',
+    'Guida italiana a Laravel Rust per chi sviluppa in Python.',
   lang: 'it-IT',
 
   // Sottopercorso delle GitHub Pages di progetto.
@@ -20,8 +20,8 @@ export default defineConfig({
   },
 
   themeConfig: {
-    // Niente titolo testuale a sinistra: la home parla da sola.
-    siteTitle: false,
+    // Marchio testuale compatto; il titolo completo resta nella home.
+    siteTitle: 'Laravel Rust',
     nav: [
       { text: 'Il libro', link: '/capitoli/00-leggere-le-firme', activeMatch: '/capitoli/' },
       { text: 'Guida', link: '/guida' },
@@ -35,17 +35,17 @@ export default defineConfig({
             text: 'Fondamenta',
             items: [
               { text: 'Leggere le firme dei tipi', link: '00-leggere-le-firme' },
-              { text: 'Rust minimo per pythonisti', link: '01-rust-per-pythonisti' },
+              { text: 'Rust per chi conosce Python', link: '01-rust-per-pythonisti' },
               { text: 'Installazione e primo progetto', link: '02-installazione-primo-progetto' },
             ],
           },
           {
             text: 'Architettura e HTTP',
             items: [
-              { text: 'Anatomia, config, lifecycle', link: '03-anatomia-config-lifecycle' },
+              { text: 'Struttura e configurazione', link: '03-anatomia-config-lifecycle' },
               { text: 'Routing', link: '04-routing' },
               { text: 'Handler', link: '05-handler' },
-              { text: 'Request, validazione, response', link: '06-request-validation-response' },
+              { text: 'Richieste e risposte', link: '06-request-validation-response' },
               { text: 'Middleware e sicurezza HTTP', link: '07-middleware-sicurezza-http' },
             ],
           },
@@ -54,15 +54,15 @@ export default defineConfig({
             items: [
               { text: 'Database e migrazioni', link: '08-database-migrazioni' },
               { text: 'Modelli e relazioni', link: '09-modelli-relazioni' },
-              { text: 'Auth e sicurezza', link: '10-auth-sicurezza' },
+              { text: 'Autenticazione e permessi', link: '10-auth-sicurezza' },
             ],
           },
           {
             text: 'Prodotto e produzione',
             items: [
               { text: 'Frontend e comunicazione', link: '11-frontend-comunicazione' },
-              { text: 'Lavoro, qualità, produzione', link: '12-lavoro-qualita-produzione' },
-              { text: 'Appendici e cheat-sheet', link: '13-appendici' },
+              { text: 'Job, test e produzione', link: '12-lavoro-qualita-produzione' },
+              { text: 'Appendici e cheat sheet', link: '13-appendici' },
             ],
           },
         ],

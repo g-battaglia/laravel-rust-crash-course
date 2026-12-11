@@ -13,6 +13,4 @@ extra: per cambiare accento di default, scarica un altro file dalla stessa carte
 Gli altri 13 accenti mocha stanno in `sito/public/accents/` (copiati dallo
 stesso repo) e vengono serviti così come sono. Il componente
 `theme/components/AccentSwitch.vue`, montato nello slot `nav-bar-content-after`,
-mostra i 14 pallini nella barra di navigazione: la scelta viene salvata in
-`localStorage` e caricata come `<link>` solo se diversa da mauve, che resta nel
-bundle per evitare flash di stile al primo caricamento.
+apre un pannello con la modalità chiaro/scuro e i 14 accenti. La scelta dell'accento viene salvata in `localStorage` e caricata come `<link>` solo se diversa da mauve, che resta nel bundle come stile di base.

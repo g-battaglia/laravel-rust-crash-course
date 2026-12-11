@@ -1,19 +1,14 @@
 ---
-title: "Capitolo 10 — Autenticazione, autorizzazioni, segreti"
+title: "Autenticazione e autorizzazione"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 10 — Autenticazione, autorizzazioni, segreti
+# Autenticazione e autorizzazione
 
-> **Obiettivo:** far entrare gli utenti giusti, tenere fuori gli altri e
-> custodire password e segreti senza improvvisare.
-> **Alla fine saprai:** gestire login e logout, proteggere rotte e azioni,
-> verificare email, resettare password, cifrare dati e hasare password.
+L'autenticazione identifica l'utente associato a una richiesta. L'autorizzazione verifica se quell'utente può eseguire una determinata azione. Un utente autenticato, per esempio, potrebbe poter modificare soltanto i propri post.
 
-L'autenticazione risponde a "chi sei", l'autorizzazione a "cosa puoi fare".
-Il resto (sessioni, cookie, CSRF) vive nel Capitolo 07; qui si decide chi passa
-e con quali poteri.
+Laravel Rust offre guard e provider per identificare e recuperare l'utente, policy e gate per le decisioni di accesso. La sicurezza delle credenziali e dei segreti richiede inoltre hashing delle password e cifratura dove appropriata.
 
 ---
 
@@ -59,33 +54,21 @@ registrazione, logout), perché ogni prodotto li disegna diversi.
 ## 10.2 Login, logout e remember me
 
 ```rust
-// POST /login: verifica credenziali, apre sessione, imposta remember se chiesto.
-pub async fn login(Valid(input): Valid<LoginInput>) -> laravel::Result<Response> {
-    // attempt confronta l'hash, limita i tentativi e prepara la sessione.
-    let user = Auth::attempt(&input.email, &input.password).await?;
-    if input.remember {
-        Auth::remember(&user).await?; // cookie di lunga durata su device fidato
-    }
-    Ok(redirect!(intended, fallback = dashboard))
+use laravel::auth::Auth;
+
+// LoginInput è una struct di input validata.
+pub async fn login(auth: Auth<User>, Valid(input): Valid<LoginInput>) -> laravel::Result<Redirect> {
+    auth.attempt(&input.email, &input.password).remember(input.remember).await?;
+    Ok(Redirect::intended(dashboard::show, ()))
 }
 
-// Chi ha già una sessione valida: niente form di login.
-pub async fn show_login() -> laravel::Result<RedirectOr<Page>> {
-    if Auth::check().await {
-        return Ok(redirect!(dashboard).into());
-    }
-    Ok(inertia::render("Auth/Login", props! {}).into())
-}
-
-// POST /logout: chiude sessione e invalida il remember token.
-pub async fn logout() -> laravel::Result<Redirect> {
-    Auth::logout().await?;
-    Ok(redirect!(home))
+pub async fn logout(auth: Auth<User>) -> laravel::Result<Redirect> {
+    auth.logout().await?;
+    Ok(Redirect::to("/"))
 }
 ```
 
-I tentativi ravvicinati scattano il throttle: dopo N errori l'IP attende prima
-di riprovare, contro i dizionari. Il login di un utente già caricato (dopo la
+`attempt` verifica le credenziali e rigenera la sessione dopo un login riuscito. Il rate limiting dei tentativi va configurato esplicitamente; non è una conseguenza automatica della chiamata a `attempt`. Il login di un utente già caricato (dopo la
 registrazione, dopo il reset password) usa il metodo diretto senza ricontrollare
 la password. Il logout dagli altri device invalida tutte le sessioni tranne
 quella corrente, utile dopo un cambio password sospetto.
@@ -96,15 +79,16 @@ quella corrente, utile dopo un cambio password sospetto.
 
 ```rust
 // Chi è collegato adesso? None per gli ospiti.
-let me: Option<User> = Auth::user().await;
+// auth è un estrattore Auth<User>.
+let me: Option<User> = auth.user().await?;
 
-// Handler che richiede login: il middleware ferma gli ospiti prima.
-pub async fn dashboard(user: CurrentUser) -> laravel::Result<Page> {
-    Ok(inertia::render("Dashboard", props! { user }))
+// Handler che richiede login.
+pub async fn dashboard(Authenticated(user): Authenticated<User>) -> Page {
+    inertia::render("Dashboard", props! { user })
 }
 ```
 
-Due modi equivalenti per chiudere una sezione:
+Il requisito di autenticazione può essere dichiarato sull'input validato oppure sulle rotte. L'attributo sull'input riguarda solo gli handler che lo validano:
 
 ```rust
 // 1. Attributo sull'input o sulla struct: dichiara il requisito vicino ai dati.
@@ -112,9 +96,8 @@ Due modi equivalenti per chiudere una sezione:
 pub struct NewPost { /* ... */ }
 
 // 2. Middleware sul gruppo: chiude tutto ciò che contiene.
-route.middleware(auth).group(|route| {
+route.middleware(Authenticate).group(|route| {
     route.get("/dashboard", pages::dashboard);
-    route.resource("posts", posts::controller);
 });
 ```
 
@@ -126,17 +109,16 @@ già dentro. Per le API il guard risponde 401 JSON invece di reindirizzare.
 
 ## 10.4 Autorizzazioni: policy e gate per il "puoi farlo?"
 
-L'autenticazione apre la porta, le policy decidono le stanze. Una policy per
-modello raccoglie le regole con nome:
+Una policy per modello raccoglie le regole di autorizzazione associate alle operazioni:
 
 ```rust
-// src/policies/post_policy.rs (forma semplificata)
-impl PostPolicy {
-    // Chiunque vede i post pubblicati.
-    pub fn view(user: &Option<User>, post: &Post) -> bool {
-        post.status == PostStatus::Published || user.is_some()
-    }
+// src/models/post.rs (estratto)
+use laravel::prelude::*;
 
+pub struct PostPolicy;
+
+#[policy]
+impl PostPolicy {
     // Solo l'autore modifica.
     pub fn update(user: &User, post: &Post) -> bool {
         post.user_id == user.id
@@ -146,14 +128,10 @@ impl PostPolicy {
 
 ```rust
 // Uso nell'handler: prima del lavoro, non dopo.
-pub async fn edit(user: CurrentUser, post: Post) -> laravel::Result<Page> {
-    authorize!(update, &post)?; // 403 se non permesso
+pub async fn edit(user: Authenticated<User>, post: Post) -> laravel::Result<Page> {
+    user.authorize(PostPolicy::update, &post).await?;
     Ok(inertia::render("Posts/Edit", props! { post }))
 }
-
-// Oppure come attributo sull'input, vicino alla validazione.
-#[validate(can("update", post))]
-pub struct EditPost { /* ... */ }
 ```
 
 I gate coprono le azioni senza modello (accedere al pannello admin, esportare
@@ -168,13 +146,7 @@ handler, così una revisione dei permessi legge un file solo.
 La verifica distingue gli indirizzi veri da quelli inventati prima di aprire
 funzioni delicate (pagamenti, inviti, notifiche):
 
-```rust
-// Dopo la registrazione: link firmato con scadenza alla mail dichiarata.
-Auth::send_verification(&user).await?;
-
-// Rotta di conferma: firma valida -> email_verified_at valorizzato.
-route.get("/verify-email/{token}", auth::verify_email);
-```
+Laravel offre un estrattore `EmailVerification<User>` per l'handler di verifica e un attributo `#[laravel::auth::page(verify_email)]` per identificare la pagina di destinazione. Il flusso è descritto nella [guida alla verifica email](https://laravel.com/rust/docs/verification).
 
 Il campo `email_verified_at` fa da interruttore: le sezioni sensibili
 richiedono timestamp presente, le altre no. Il reset password segue lo stesso
@@ -191,9 +163,9 @@ Capitolo 11 con template già predisposti.
 let user = create!(User {
     name: input.name,
     email: input.email,
-    password: PasswordHash::new(&input.password)?, // argon/bcrypt, sale incluso
+    password: &input.password, // la macro crea l'hash per la colonna PasswordHash
 }).await?;
-// Da qui in poi solo l'hash viaggia: log, JSON e dump restano puliti.
+// Il modello memorizza l'hash; evitare di registrare l'input nei log.
 ```
 
 Il confronto al login usa il metodo del guard, mai `==` tra stringhe: tempi
@@ -220,7 +192,7 @@ disegno del consenso e della fusione di account con email già registrata.
 Per le API consumate da app mobili o integrazioni server-to-server, il request
 guard legge l'header `Authorization: Bearer <token>` e carica l'utente senza
 sessione né cookie. I token si generano con entropia del sistema, si conservano
-hasati come le password e si revocano per singolo dispositivo dalla pagina
+sotto forma di hash e si revocano per singolo dispositivo dalla pagina
 profilo, così la perdita di un telefono non brucia tutti gli accessi.
 
 ---
@@ -233,22 +205,23 @@ altre sessioni alla fine. Senza il terzo passaggio, chi ha rubato una sessione
 resta dentro dopo il cambio.
 
 ```rust
+use laravel::hash::Password;
+
+#[laravel::input]
 #[validate(authenticated)]
 pub struct ChangePassword {
-    #[validate(required)]
-    pub current: String, // verificata contro l'hash, mai salvata
-    #[validate(required, min_length(12), confirmed)]
-    pub password: String, // richiede password_confirmation uguale
+    #[validate(required, current_password)]
+    pub current_password: Password,
+    #[validate(required, password, confirmed)]
+    pub password: Password,
 }
 
 pub async fn update_password(
-    user: CurrentUser,
+    auth: Auth<User>,
     Valid(input): Valid<ChangePassword>,
 ) -> laravel::Result<Redirect> {
-    Auth::check_password(&user, &input.current).await?; // 422 se sbagliata
-    update!(user => { password: PasswordHash::new(&input.password)? }).await?;
-    Auth::logout_others().await?; // solo questa sessione sopravvive
-    Ok(redirect!(profile).with("success", "Password aggiornata."))
+    auth.update_password(&input.password).await?;
+    Ok(Redirect::back().with("status", "Password aggiornata."))
 }
 ```
 
@@ -256,18 +229,21 @@ Nei test, l'auth si copre senza form: si crea l'utente con la factory, si
 agisce con `acting_as` e si verifica sia il permesso sia il rifiuto.
 
 ```rust
-#[tokio::test]
-async fn solo_l_autore_modifica() {
-    let app = TestApp::new().await;
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn solo_l_autore_modifica(app: Application) -> laravel::Result<()> {
+    // Post e User sono i modelli dell'app, con le rispettive factory.
     let autore = User::factory().create().await?;
     let terzo = User::factory().create().await?;
-    let post = Post::factory().for_user(&autore).create().await?;
+    let post = create!(Post::factory() { user: &autore }).await?;
 
-    // L'autore passa, il terzo riceve 403: entrambi i lati sotto test.
-    app.put(&format!("/posts/{}", post.id), &json!({"title": "X"}))
+    // Verifica i permessi di accesso al form di modifica.
+    app.get(format!("/posts/{}/edit", post.id))
         .acting_as(&autore).await.assert_ok();
-    app.put(&format!("/posts/{}", post.id), &json!({"title": "Y"}))
+    app.get(format!("/posts/{}/edit", post.id))
         .acting_as(&terzo).await.assert_forbidden();
+    Ok(())
 }
 ```
 

@@ -1,20 +1,14 @@
 ---
-title: "Capitolo 06 — Richieste, validazione, risposte"
+title: "Richieste, validazione e risposte"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 06 — Richieste, validazione, risposte
+# Richieste, validazione e risposte
 
-> **Obiettivo:** leggere input in modo tipizzato, validarlo con attributi e
-> restituire il formato giusto (JSON, pagina, redirect, file, stream).
-> **Alla fine saprai:** scegliere gli estrattori di input, scrivere regole di
-> validazione, gestire gli errori di validazione e produrre ogni tipo di risposta.
+Una richiesta HTTP contiene un metodo, un URL, intestazioni e, quando previsto, un corpo. Il framework può interpretare questi dati e passarli all'handler come valori Rust tipizzati.
 
-In FastAPI la validazione vive nei modelli Pydantic e negli errori 422
-automatici. Qui vive nelle struct con `#[validate(...)]` e in due esiti già
-decisi: ritorno al form per le rotte web, 422 JSON per le API. Questo capitolo
-mostra entrambi i lati, ingresso e uscita.
+La validazione verifica anche vincoli che il tipo da solo non esprime, come la lunghezza massima di un titolo. In FastAPI questi vincoli si dichiarano con Pydantic; in Laravel Rust si usano le struct di input e gli attributi `#[validate(...)]`. La risposta HTTP contiene invece uno status code, intestazioni e un eventuale corpo.
 
 ---
 
@@ -31,9 +25,9 @@ use laravel::prelude::*;
 pub async fn show(post: Post) -> Page { /* ... */ }
 
 // Query string tipizzata: /posts?page=2&tag=rust
-#[derive(Deserialize)]
+#[laravel::query]
 pub struct Filtri {
-    pub page: Option<u32>, // assente -> None, presente ma non numero -> 400
+    pub page: Option<u32>, // assente o non valido -> None
     pub tag: Option<String>,
 }
 
@@ -47,10 +41,10 @@ pub async fn ping(request: Request) -> String {
     request.header("x-request-id").unwrap_or("senza-id").to_string()
 }
 
-// Body JSON grezzo (senza validazione) per webhook con firma propria.
-pub async fn webhook(Json(payload): Json<serde_json::Value>) -> StatusCode {
-    // verifica della firma, poi accodamento...
-    StatusCode::ACCEPTED
+// Json<T> decodifica il body, ma non applica le regole di Valid<T>.
+// Esempio di endpoint che restituisce un valore JSON ricevuto.
+pub async fn echo(Json(payload): Json<serde_json::Value>) -> Json<serde_json::Value> {
+    Json(payload)
 }
 ```
 
@@ -66,6 +60,7 @@ un tipo dedicato invece di mescolarsi nei parametri della funzione.
 ```rust
 // src/http/handlers/posts.rs
 #[laravel::input(fills = Post)] // collega i campi alle colonne del modello
+#[validate(authenticated)]
 pub struct NewPost {
     #[validate(required, max_length(255))]
     pub title: String,
@@ -87,7 +82,7 @@ Le regole più usate, con il corrispondente Pydantic tra parentesi:
 #[validate(email)] // formato email (EmailStr)
 #[validate(range(min = 1, max = 5))] // intervallo numerico (ge/le)
 #[validate(confirmed)] // richiede campo *_confirmation uguale
-#[validate(unique(table = "users", column = "email"))] // unicità nel DB
+#[validate(unique(User::email))] // unicità nel DB
 #[validate(authenticated)] // sulla struct: richiede login (Depends(require_login))
 #[validate(can("update", post))] // sulla struct: autorizzazione (vedi Capitolo 10)
 ```
@@ -113,10 +108,10 @@ pub async fn store(Valid(input): Valid<NewPost>) -> laravel::Result<Redirect> {
 
 Sulle rotte **web**, input invalido significa ritorno al form con due cose
 pronte: gli errori per campo e i valori appena inviati, così l'utente non
-re digita tutto. Nel template gli errori si leggono per nome campo.
+deve ridigitare tutto. Nel template gli errori si leggono per nome campo.
 
 Sulle rotte **API**, input invalido significa 422 con JSON degli errori per
-campo, lo stesso formato che un client FastAPI si aspetta da Pydantic:
+campo. Lo status è lo stesso usato normalmente da FastAPI, ma il formato JSON differisce dal suo array `detail`:
 
 ```json
 {
@@ -127,7 +122,7 @@ campo, lo stesso formato che un client FastAPI si aspetta da Pydantic:
 }
 ```
 
-Per risposte di errore personalizzate (codici del dominio, envelope propria),
+Per risposte di errore personalizzate (codici di dominio o una struttura JSON diversa),
 si intercetta il risultato della validazione a mano invece di usare `Valid`
 e si costruisce la risposta desiderata. Resta l'eccezione, non la norma.
 

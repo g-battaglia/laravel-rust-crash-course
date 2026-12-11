@@ -1,19 +1,14 @@
 ---
-title: "Capitolo 11 — Frontend e comunicazione: Inertia, viste, mail, file"
+title: "Frontend e comunicazione"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 11 — Frontend e comunicazione: Inertia, viste, mail, file
+# Frontend e comunicazione
 
-> **Obiettivo:** mostrare pagine nel browser e far uscire messaggi e file
-> dall'app senza assemblare servizi esterni a mano.
-> **Alla fine saprai:** renderizzare con Inertia e viste classiche, spedire mail
-> e notifiche, archiviare file e chiamare API esterne.
+Un'applicazione Laravel Rust può restituire viste HTML renderizzate sul server oppure pagine Inertia, che collegano gli handler a componenti frontend senza richiedere un'API REST separata per la navigazione interna. I progetti con starter kit React includono la relativa configurazione frontend.
 
-I progetti nuovi nascono con React, TypeScript, Tailwind e Vite Plus già
-cablati. Chi preferisce HTML server-rendered usa le viste; gli altri passano
-da Inertia senza scrivere un'API separata per il proprio frontend.
+Il framework offre anche interfacce per inviare email e notifiche, conservare file e comunicare con servizi HTTP esterni.
 
 ---
 
@@ -129,20 +124,19 @@ il badge del frontend senza query dedicate.
 
 ---
 
-## 11.5 Storage: file degli utenti senza path traversal
+## 11.5 Storage e caricamento dei file
 
 ```rust
-// Upload da form validato: tipo e dimensione controllati dalle regole.
-pub async fn upload(Valid(input): Valid<AvatarInput>) -> laravel::Result<Redirect> {
-    let path = Storage::put("avatars", input.avatar).await?;
-    update!(user => { avatar_path: path }).await?;
-    Ok(redirect!(profile))
-}
+use laravel::storage;
 
-// URL per mostrare o scaricare: firmati e con scadenza per i privati.
-let url = Storage::url(&path)?; // pubblico, cacheabile
-let temp = Storage::temporary_url(&path, Duration::hours(1))?; // privato
+// Un campo UploadedFile già validato può generare il nome del file.
+let path = input.avatar.store("avatars").disk("public").await?;
+
+// URL di un file sul disco pubblico.
+let url = storage::disk("public")?.url(&path).await?;
 ```
+
+Per un documento privato, `storage::temporary_url` può produrre un URL temporaneo se il disco supporta questa operazione. L'applicazione deve verificare i permessi prima di generarlo.
 
 Il disco locale va bene in sviluppo; in produzione con più istanze serve un
 backend condiviso (S3-compatibile) altrimenti un server non vede i file

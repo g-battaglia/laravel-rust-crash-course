@@ -19,12 +19,12 @@ l'ordine di lettura è quello dei numeri.
 | `10-auth-sicurezza.md` | 10 | Login, policy, verifica email, hashing, segreti |
 | `11-frontend-comunicazione.md` | 11 | Inertia, viste, mail, notifiche, storage, HTTP client |
 | `12-lavoro-qualita-produzione.md` | 12 | Cache, code, eventi, schedule, realtime, test, deploy |
-| `13-appendici.md` | A–I | Cheat-sheet FastAPI/Laravel ed errori tipici con correzioni |
+| `13-appendici.md` | A–N | Cheat-sheet FastAPI/Laravel ed errori tipici con correzioni |
 
 Conversione in EPUB: i file sono Markdown con frontmatter (titolo, libro, lingua).
 Un comando tipico con pandoc:
 
 ```bash
-pandoc libro/00-leggere-le-firme.md libro/0*.md libro/1*.md \
+pandoc libro/0*.md libro/1*.md \
   -o laravel-rust-crash-course.epub --toc --toc-depth=3 -V lang=it
 ```

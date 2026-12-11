@@ -1,20 +1,14 @@
 ---
-title: "Capitolo 03 — Anatomia del progetto: struttura, configurazione, lifecycle"
+title: "Struttura e configurazione del progetto"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 03 — Anatomia del progetto: struttura, configurazione, lifecycle
+# Struttura e configurazione del progetto
 
-> **Obiettivo:** sapere dove mettere ogni pezzo di codice e come la configurazione
-> passa da `.env` al resto dell'app.
-> **Alla fine saprai:** leggere la directory di un progetto, aggiungere sezioni di
-> configurazione, descrivere il percorso di una richiesta e usare container e context.
+Il punto di ingresso per la configurazione di un'applicazione Laravel Rust è `src/app.rs`: qui si registrano rotte, middleware e servizi. Il codice delle rotte vive in `src/routes/`, mentre `src/config/` converte le impostazioni di ambiente in valori tipizzati.
 
-Quando apri un progetto FastAPI scritto da altri, cerchi `main.py` per capire
-dove nasce l'app e poi segui gli import. Qui fai lo stesso partendo da tre punti:
-`src/app.rs` (dove l'app si assembla), `src/routes/` (cosa risponde) e `src/config/`
-(con quali impostazioni gira).
+In FastAPI cercheresti la creazione di `FastAPI()` e le chiamate a `include_router()`. In Laravel la stessa fase avviene attraverso il builder `Application::configure()`. Il ciclo di vita della richiesta indica invece la sequenza di passaggi tra la ricezione di una richiesta HTTP e l'invio della risposta.
 
 ---
 
@@ -158,20 +152,14 @@ di errore mostrano rotta, cause e frammenti di richiesta a chiunque le apra.
 
 ---
 
-## 3.4 Smontiamo `.with_routing(|routing, _| {`
+## 3.4 Builder e closure in `with_routing`
 
-Questa riga compare in `src/app.rs` e assembla metà applicazione, ma al primo
-incontro sembra un geroglifico. Smontiamola pezzo per pezzo: sono quattro idee
-comuni, scritte in modo compatto.
+La chiamata `with_routing(|routing, _| { ... })` compare in `src/app.rs`. Combina una catena di metodi (builder) con una funzione anonima (closure) che configura le rotte.
 
 ```rust
 // src/app.rs: il punto dove l'app viene assemblata.
 Application::configure() // 1. crea un assemblatore vuoto (builder)
-    .with_service(HttpClient::with_pool(20)) // 2. registra un servizio condiviso
-    .with_middleware(|m| { // 3. configura i middleware globali
-        m.trust_proxies(["10.0.0.0/8"]);
-    })
-    .with_routing(|routing, _| { // 4. dichiara le rotte
+    .with_routing(|routing, _| { // registra le rotte
         routing
             .web(routes::web::routes) // pagine e form del browser
             .api(routes::api::routes) // endpoint JSON, prefisso /api
@@ -195,8 +183,8 @@ app.add_middleware(SessionMiddleware, secret_key=...)
 // Laravel Rust: la stessa sequenza, scritta come catena.
 // Il punto a inizio riga dice "sull'oggetto di prima, chiama quest'altro metodo".
 Application::configure()
-    .with_service(HttpClient::with_pool(20))
     .with_routing(|routing, _| { /* ... */ })
+    .with_middleware(|middleware, _| { /* ... */ })
 ```
 
 **Secondo pezzo: la closure.** `|routing, _| { ... }` è una funzione anonima
@@ -207,7 +195,7 @@ registrare le rotte e un secondo parametro che a noi non serve.
 ```python
 # Python: funzione passata a un configuratore.
 # `routing` lo riempie il framework, il corpo lo scrivi tu.
-def mie_rotte(routing, _extra=None):
+def mie_rotte(routing, _config):
     routing.web(web_routes)
     routing.api(api_routes)
 ```
@@ -250,13 +238,12 @@ ambienti con un semplice `if`.
 è scritta senza `()` perché non la stiamo chiamando: stiamo consegnando la
 funzione stessa al metodo `.web()`, che la chiamerà al momento giusto con il
 `Router` pronto. In Python faresti la stessa cosa passando `web_routes`
-senza parentesi a `include_router`.
+senza parentesi a una funzione che accetta una callback. `include_router` di FastAPI riceve invece il router già costruito.
 
 Mettendo tutto insieme, la riga dice: "configura l'app; per le rotte, prendi
 questo oggetto `routing` e registra su di lui le rotte web, quelle api e
 l'health check". Una volta letta così, ogni altro `with_*` si legge da solo:
-`with_service` registra costruzioni, `with_middleware` registra filtri, sempre
-con lo stesso schema oggetto-più-funzione.
+`with_services` registra servizi e `with_middleware` registra filtri. Le closure accettate dai diversi metodi possono avere firme diverse.
 
 ## 3.5 Il viaggio di una richiesta, passo per passo
 
@@ -314,26 +301,23 @@ per i test. Lo popoli in `src/app.rs` durante la configurazione e poi gli
 handler lo ricevono come argomento, senza globali e senza import circolari.
 
 ```rust
-// src/app.rs (forma semplificata)
+// src/app.rs (estratto)
 Application::configure()
-    .with_service(HttpClient::with_pool(20)) // registrato una volta...
-    .with_routing(|routing, _| {
-        routing.web(routes::web::routes).api(routes::api::routes);
+    .with_services(|app| {
+        app.instance(Pricing { tax_rate: 0.22 });
     })
 ```
 
 ```rust
-// ...e ricevuto dove serve, come parametro:
-pub async fn sync(client: HttpClient) -> laravel::Result<Json<Report>> {
-    let report = client.get("https://partner.example.com/status").await?;
-    Ok(Json(report))
+// Pricing è un servizio definito dall'applicazione.
+use laravel::prelude::*;
+
+pub async fn show(pricing: Inject<Pricing>) -> Json<f64> {
+    Json(pricing.tax_rate)
 }
 ```
 
-Se hai usato `Depends` con `lru_cache` o `yield` in FastAPI, l'idea è la
-stessa: un posto solo costruisce la risorsa, ogni endpoint la dichiara.
-La differenza è che qui la risoluzione avviene a compile time, quindi un
-servizio registrato male blocca la build invece di fallire alla prima chiamata.
+Se hai usato `Depends` con `lru_cache` in FastAPI, l'idea è simile: un punto registra la risorsa e ogni endpoint la dichiara. `Inject<T>` specifica il tipo richiesto, ma la risoluzione dal container avviene durante l'esecuzione. La registrazione di un servizio assente può quindi causare un errore a runtime.
 
 ---
 
@@ -344,19 +328,19 @@ che vivono quanto **una** richiesta: utente autenticato, tenant corrente,
 id di correlazione per i log, lingua preferita.
 
 ```rust
-// Lettura tipica dentro un handler (forma semplificata):
-pub async fn dashboard(ctx: Context) -> laravel::Result<Page> {
-    let user = ctx.user().await?; // caricato una volta per richiesta, riusato ovunque
-    let tenant = ctx.tenant()?; // impostato da un middleware a monte
-    Ok(inertia::render("Dashboard", props! { user, tenant }))
-}
+use laravel::context;
+
+// Un middleware può registrare un valore del context.
+context::add("language", "it");
+
+// In seguito, durante la stessa richiesta:
+let language: Option<String> = context::get("language");
 ```
 
 Il middleware che risolve il tenant da dominio o header scrive nel context;
 handler, policy di autorizzazione e query lo leggono senza passarlo a mano
 di funzione in funzione. È l'equivalente di `request.state` in Starlette,
-ma tipizzato: se provi a leggere un tenant dove non è stato impostato, lo
-scopri compilando, non leggendo i log di produzione.
+con lettura tipizzata. Una chiave assente produce `None`, da gestire durante l'esecuzione.
 
 ---
 

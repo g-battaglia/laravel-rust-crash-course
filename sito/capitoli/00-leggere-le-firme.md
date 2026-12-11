@@ -1,19 +1,14 @@
 ---
-title: "Capitolo 00 — Come leggere le firme dei tipi"
+title: "Leggere le firme dei tipi"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 00 — Come leggere le firme dei tipi
+# Leggere le firme dei tipi
 
-`laravel::Result<Json<Vec<User>>>`
+La firma di una funzione descrive i valori che riceve e il tipo di valore che restituisce. In Rust i tipi possono essere annidati: `laravel::Result<Json<Vec<User>>>` si legge partendo da `User`, il tipo più interno.
 
-> **Obiettivo:** non spaventarti più davanti alle firme dei tipi Rust.
-> **Idea centrale:** quella riga è una frase composta da 4 parole annidate.
-> Se la leggi dall'interno verso l'esterno, dice una cosa banalissima in Python:
-> *"o restituisco una lista di utenti in JSON, o restituisco un errore"*.
-
-Questa è la firma che vedi più spesso negli handler Laravel:
+La funzione restituisce una lista di utenti in formato JSON oppure un errore. Ecco come appare in un handler, cioè la funzione chiamata quando arriva una richiesta HTTP.
 
 ```rust
 pub async fn index() -> laravel::Result<Json<Vec<User>>> {
@@ -27,7 +22,7 @@ Il suo equivalente FastAPI sarebbe:
 ```python
 @app.get("/users", response_model=list[User])
 async def index() -> list[User]:
-    users = await User.all()  # se il DB esplode, FastAPI ritorna 500
+    users = await User.all()  # se la query fallisce, FastAPI gestisce l'errore
     return users
 ```
 
@@ -36,7 +31,7 @@ sempre accanto.
 
 ---
 
-## 1. La frase intera, letta dall'interno verso l'esterno
+## 1. Leggere i tipi annidati
 
 ```text
 laravel :: Result < Json < Vec < User > > >
@@ -76,7 +71,7 @@ Le uniche due differenze vere sono:
 
 ---
 
-## 2. `laravel::...` — i due punti doppi sono il `.` dei moduli Python
+## 2. `::` e i percorsi dei moduli
 
 In Python scrivi:
 
@@ -103,7 +98,7 @@ Tabella di conversione:
 | `laravel.Result` | `laravel::Result` | nome dentro un modulo/crate |
 | `from app.models import User` | `use app::models::User;` | import diretto di un tipo |
 | `from .models import User` | `use crate::models::User;` | import dal progetto corrente |
-| `import laravel.preload as p` | `use laravel::prelude::*;` | import "tutto il kit base" |
+| `from laravel.prelude import *` (analogia) | `use laravel::prelude::*;` | import "tutto il kit base" |
 
 Quindi `laravel::Result<...>` significa solo: *"il `Result` fornito dal
 framework Laravel, non quello standard"*. È una comodità: ha già dentro il
@@ -119,7 +114,7 @@ let b: laravel::Result<i32> = Ok(1); // Result di Laravel, errore già fissato
 
 ---
 
-## 3. `<>` — i generics sono i `[]` di `list[int]` in Python
+## 3. Tipi generici e `<>`
 
 Se hai usato Pydantic o FastAPI moderno, conosci già i generics:
 
@@ -150,7 +145,7 @@ Vec<Vec<u8>> // lista di liste di byte (come list[list[int]])
 
 ---
 
-## 4. `Vec<User>` — semplicemente `list[User]`
+## 4. `Vec<T>` e le liste
 
 ```python
 # Python
@@ -162,14 +157,13 @@ users: list[User] = await User.all()
 let users: Vec<User> = User::all().await?;
 ```
 
-- `Vec` = vettore redimensionabile = la `list` di Python.
+- `Vec` = vettore ridimensionabile, simile a una `list` di Python ma con elementi dello stesso tipo.
 - `Vec<User>` = `list[User]`.
-- `User::all()` ritorna proprio un `Vec<User>` (o un errore, da qui il `?`
-  di cui parliamo al §6).
+- `User::all().await` restituisce un `Result`; `?` estrae il `Vec<User>` in caso di successo o propaga l'errore.
 
 ---
 
-## 5. `Json<...>` — "impacchetta questo valore come risposta JSON"
+## 5. `Json<T>`
 
 In FastAPI non ci pensi: ritorni un dict o un modello e lui lo serializza:
 
@@ -193,7 +187,7 @@ pub struct Health {
 
 pub async fn health() -> Json<Health> {
     //          ^^^^^^^^^^^^
-    // "questo handler risponde SEMPRE con un JSON di Health, mai con errori"
+    // Il tipo di ritorno è Json<Health>; non dichiara un Result.
     Json(Health { status: "ok", version: "1.0.0" })
     //   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     //   costruisco il valore e lo avvolgo in Json (come mettere in una busta)
@@ -225,7 +219,7 @@ in ingresso = scartare (con `Valid<T>` o `Json<T>` come *parametro*).
 
 ---
 
-## 6. `Result<...>` — il `try/except` reso visibile nella firma
+## 6. `Result<T, E>`
 
 In Python un errore può uscire da qualsiasi punto senza essere dichiarato:
 
@@ -258,7 +252,7 @@ Il parallelo Python più onesto sarebbe:
 async def index() -> Ok[list[User]] | Err[AppError]: ...
 ```
 
-### `Ok(...)` e `?`: i due compagni inseparabili di `Result`
+### `Ok(...)` e `?`
 
 ```rust
 pub async fn index() -> laravel::Result<Json<Vec<User>>> {
@@ -286,21 +280,21 @@ async def index():
     try:
         users = await User.all()
     except DBError as e:
-        raise HTTPException(500, str(e))  # conversione manuale
-    return JSONResponse(users)
+        raise HTTPException(500, "Errore interno") from e
+    return users
 ```
 
 ```rust
 // Rust: la conversione dell'errore è automatica (trait From),
 pub async fn index() -> laravel::Result<Json<Vec<User>>> {
-    let users = User::all().await?; // <- il try/except sta tutto qui dentro
+    let users = User::all().await?; // Propaga l'errore se la query fallisce.
     Ok(Json(users)) // <- il return di successo
 }
 ```
 
 ---
 
-## 7. `->` e `async fn`: come `def` / `async def` in Python
+## 7. `async fn` e tipo di ritorno
 
 ```python
 # Python
@@ -323,7 +317,7 @@ pub async fn index() -> laravel::Result<Json<Vec<User>>> {
 Senza parametri e senza `Result` (caso più semplice possibile):
 
 ```rust
-pub async fn health() -> Json<Health> // "rispondo sempre, non fallisco mai"
+pub async fn health() -> Json<Health> // risposta JSON, senza Result esplicito
 ```
 
 Con parametri (estrattori, vedi Capitolo 05):
@@ -335,7 +329,7 @@ pub async fn show(user: User) -> laravel::Result<Page>
 
 ---
 
-## 8. Anatomia completa, riga per riga
+## 8. Una firma completa
 
 ```rust
 use laravel::prelude::*; // 1. importo il kit base (Router, Json, Serialize...)
@@ -374,7 +368,7 @@ async def index():  # tipo di ritorno implicito: "lista utenti o eccezione"
 
 ---
 
-## 9. Galleria di firme: traduciamole tutte in Python
+## 9. Confronto con Python
 
 Leggile sempre dall'interno all'esterno.
 
@@ -415,7 +409,7 @@ se stai guardando **un endpoint** o **logica interna**.
 
 ---
 
-## 10. Errori tipici di lettura (e come sbloccarti)
+## 10. Errori comuni nelle firme dei tipi
 
 ```rust
 // ERRORE 1: dimentichi Ok(...)

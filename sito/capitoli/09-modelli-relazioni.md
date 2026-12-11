@@ -1,20 +1,14 @@
 ---
-title: "Capitolo 09 — Modelli ORM e relazioni"
+title: "Modelli ORM e relazioni"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 09 — Modelli ORM e relazioni
+# Modelli ORM e relazioni
 
-> **Obiettivo:** rappresentare ogni tabella con una struct tipizzata e muoversi
-> tra record collegati senza N+1 né stringhe SQL sparse.
-> **Alla fine saprai:** dichiarare modelli, leggere e scrivere record, definire
-> relazioni, serializzare per le API e usare hook ed eventi.
+Un modello ORM associa una tabella del database a una `struct` Rust: un'istanza rappresenta normalmente una riga della tabella e i suoi campi rappresentano le colonne. Tramite il modello si costruiscono query, si salvano record e si consultano relazioni come quelle tra un utente e i suoi post.
 
-Se il query builder del Capitolo 08 è il cacciavite, i modelli sono gli
-elettroutensili con le punte giuste già montate: query con nomi di colonna
-controllati in compilazione, relazioni navigabili come campi, scritture che
-rispettano i vincoli del dominio.
+Se conosci SQLAlchemy ORM, il concetto è familiare. In Laravel Rust i tipi e le colonne dichiarati dal modello aiutano il compilatore a rilevare alcuni errori prima dell'esecuzione.
 
 ---
 
@@ -142,7 +136,7 @@ in RAM: migrazioni di dati, export, ricalcoli notturni.
 
 ---
 
-## 9.3 Creare record senza buchi di validazione
+## 9.3 Creare record e validare i dati
 
 ```rust
 // Da input già validato: i campi fluiscono nelle colonne omonime.
@@ -180,19 +174,20 @@ intermedi come stati dell'enum invece che come record a metà.
 
 ```rust
 // Aggiornamento con macro: solo le colonne citate, controllo dei nomi incluso.
-update!(post => {
+let slug = slugify(&input.title);
+update!(post {
     title: input.title,
-    slug: slugify(&input.title),
+    slug,
 }).await?;
 
-// Solo i campi che la richiesta invia davvero (PATCH parziali).
-update!(post => { ..input }).await?; // i None restano intoccati
+// Con un input associato al modello tramite fills = Post.
+update!(post { ..edit_input }).await?;
 
 // Contatori senza corse: una query atomica invece di leggi-modifica-scrivi.
-post.increment("views").await?;
+post.increment(Post::views, 1).await?;
 
 // Rilettura dopo scritture concorrenti o trigger del database.
-post.reload().await?;
+post.refresh().await?;
 
 // Cancellazione singola e massiva con gli stessi filtri delle letture.
 post.delete().await?;

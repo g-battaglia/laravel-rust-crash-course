@@ -1,14 +1,12 @@
 ---
-title: "Appendici — Cheat-sheet FastAPI contro Laravel e errori tipici"
+title: "Appendici e cheat sheet"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Appendici — Cheat-sheet e errori tipici
+# Appendici e cheat sheet
 
-> Due strumenti da tenere aperti mentre codici: la tabella di conversione
-> FastAPI contro Laravel e il catalogo degli errori che ogni pythonista
-> incontra nelle prime settimane di Rust.
+Le tabelle confrontano le API Laravel Rust con quelle di FastAPI e delle librerie Python più comuni. Seguono un glossario, le spiegazioni dei messaggi del compilatore e un esempio riepilogativo. Le sezioni del libro approfondiscono i concetti sintetizzati qui.
 
 ---
 
@@ -23,7 +21,7 @@ lang: it
 | URL da codice | `url_path_for("show", ...)` | `route!(posts::show, &post)?` |
 | Redirect | `RedirectResponse(url)` | `redirect!(show, &post)` |
 | Gruppo con middleware | `dependencies=[Depends(...)]` | `route.middleware(auth).group(...)` |
-| CRUD convenzionale | router generato a mano | `route.resource("posts", posts::controller)` |
+| CRUD convenzionale | router generato a mano | `resource!(posts)` |
 | Webhook senza sessione | router senza dipendenze | `.routes(...)` neutro + firma propria |
 
 ## B. Input, validazione, dipendenze
@@ -35,7 +33,7 @@ lang: it
 | Email, lunghezze | `EmailStr, Field(max_length=..)` | `#[validate(email, max_length(255))]` |
 | Errore di validazione API | 422 automatico | 422 automatico sulle rotte `api` |
 | Errore di validazione web | da gestire a mano | ritorno al form con errori e old input |
-| Utente corrente | `Depends(get_current_user)` | argomento `user: CurrentUser` o `Auth::user()` |
+| Utente corrente | `Depends(get_current_user)` | `Authenticated<User>` o `Auth<User>` |
 | Richiedere login | `Depends(require_login)` | `#[validate(authenticated)]` o middleware `auth` |
 | Servizio condiviso | `Depends(get_client)` | argomento tipizzato dal container |
 | Query string | parametri nella firma | struct con `Query<Filtri>` |
@@ -63,7 +61,7 @@ lang: it
 | Per id | `session.get(Post, id)` | `Post::find(id).await?` |
 | Filtro tipizzato | `Post.title == "x"` | `Post::title.eq("x")` |
 | Creare | `session.add(Post(...))` | `create!(Post { ... }).await?` |
-| Aggiornare | assegnazione + commit | `update!(post => {...}).await?` |
+| Aggiornare | assegnazione + commit | `update!(post { ... }).await?` |
 | Migrazioni | `alembic revision/migrate` | `laravel make:migration` + `laravel migrate` |
 | Seed | script o fixture | `laravel db:seed` + factory |
 | Transazione | `session.begin()` | `db::transaction(\|tx\| ...)` |
@@ -73,11 +71,11 @@ lang: it
 
 | Voglio... | FastAPI | Laravel Rust |
 |---|---|---|
-| Login sessione | session middleware + cookie | `Auth::attempt(&email, &pw).await?` |
-| Utente corrente | `request.state` / Depends | `Auth::user().await` |
+| Login sessione | session middleware + cookie | `auth.attempt(&email, &pw).await?` con `Auth<User>` |
+| Utente corrente | `request.state` / Depends | `auth.user().await?` con `Auth<User>` |
 | Proteggere rotta | `Depends(require_login)` | middleware `auth` / `#[validate(authenticated)]` |
-| Permessi per azione | controlli a mano | policy + `authorize!(update, &post)?` |
-| Hash password | `passlib / bcrypt` | `PasswordHash::new(&pw)?`, confronto nel guard |
+| Permessi per azione | controlli a mano | `user.authorize(PostPolicy::update, &post).await?` |
+| Hash password | `passlib / bcrypt` | `hash::make(&pw)?` o hashing automatico nella macro |
 | Reset password | flusso a mano | token + form guidati dai docs |
 | OAuth social | `authlib` a mano | provider configurati + callback |
 | CSRF | middleware a parte | integrato nel gruppo `web` + token nei form |
@@ -94,7 +92,7 @@ lang: it
 | Cache | `redis-py` a mano | `Cache::remember(...)` con driver intercambiabile |
 | Mail | `fastapi-mail` / SMTP | `Mail::to(..).send/queue(..)` con mailable |
 | WebSocket push | `websockets` / socket.io | broadcast + WebSocket gestiti |
-| Test HTTP | `TestClient` | `TestApp` + `assert_redirect`, `acting_as` |
+| Test HTTP | `TestClient` | `#[laravel::test]` con `Application` |
 
 ## G. Tipi: dizionario tascabile
 
@@ -145,8 +143,7 @@ lang: it
 10. 422 o redirect inatteso su form valido — una regola `#[validate(...)]`
     blocca un campo. Leggi gli errori per campo e correggi regola o input.
 
-11. 419 su form apparentemente corretto — token CSRF assente o sessione scaduta.
-    Aggiungi il token; se è una chiamata API, sposta la rotta in `api.rs`.
+11. Errore CSRF su un form — token mancante o sessione non valida. Verifica che il form e la sessione siano configurati correttamente; mantieni la protezione CSRF sulle rotte web.
 
 12. `table does not exist` dopo pull — migrazione non eseguita in locale.
     Lancia `laravel migrate` prima di riprovare.
@@ -173,11 +170,9 @@ lang: it
 
 ---
 
-## J. Progetto riepilogativo: bacheca annunci in un pomeriggio
+## J. Esempio di architettura: bacheca annunci
 
-Per fissare il libro, costruisci una bacheca con registrazione, annunci a
-pagamento e moderazione. Ogni passo riusa un capitolo; se ti perdi, la lettera
-tra parentesi dice dove rileggere.
+Una bacheca con registrazione, annunci e moderazione illustra come si collegano le funzionalità presentate nel libro. I numeri tra parentesi rimandano ai capitoli dedicati.
 
 ```bash
 laravel new bacheca --rust # (02) scaffolding con frontend incluso
@@ -204,8 +199,7 @@ laravel migrate # applica e verifica con migrate:status
 7. Deploy di prova con la checklist del Capitolo 12: env di produzione,
    migrate, worker, `/up` monitorato.
 
-Alla fine hai toccato ogni strato senza tutorial esterni: il resto dei progetti
-ripete questo scheletro con nomi diversi.
+La struttura collega le operazioni HTTP, la persistenza, il controllo degli accessi e le attività asincrone.
 
 ---
 
@@ -225,7 +219,7 @@ npm run check # formattazione, lint e tipi del frontend
 npm run check:fix # applica i fix automatici
 npm run build # asset di produzione in public/build/
 cargo run --release # binario ottimizzato, prova locale della produzione
-cargo test # suite completa, con TestApp e factory
+cargo test # suite con test di applicazione e factory
 ```
 
 ---
@@ -287,13 +281,7 @@ così il refresh non ripete l'azione, le API rispondono con la risorsa perché i
 client decide da solo cosa mostrare. Il 500 resta per gli imprevisti veri: tutto
 ciò che prevedi (validazione, permessi, assenze) ha un codice dedicato.
 
-Conservala come segnalibro: ogni volta che un handler esita sul ritorno,
-questa tabella risponde in dieci secondi. Se il caso non c'è, quasi sempre è
-una variante di una riga esistente, non un codice nuovo da inventare.
-
-E con questo il libro è completo: rileggi il Capitolo 00 ogni volta che una
-firma ti confonde e torna alle appendici quando serve la traduzione rapida.
-Buon lavoro con Laravel Rust.
+Gli status HTTP descrivono l'esito della richiesta; non è necessario inventare un nuovo codice per ogni errore di dominio. I dettagli specifici possono essere espressi nel corpo della risposta.
 
 
 > Docs ufficiali (inglesi, versione 0.x beta): <https://laravel.com/rust/docs>.

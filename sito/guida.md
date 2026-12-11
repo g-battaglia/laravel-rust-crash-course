@@ -14,14 +14,14 @@ Questo sito è la versione online di **Laravel Rust Crash Course**, sintesi ital
 - **Prodotto e produzione** (11–12): frontend, mail, code, test, deploy.
 - **Appendici** (13): cheat-sheet FastAPI ↔ Laravel, errori tipici, mini-progetto, comandi.
 
-Ogni capitolo è autonomo ma dà per lette le idee dei capitoli 00 e 01.
+I primi due capitoli spiegano i tipi e la sintassi Rust utilizzati nel resto del libro. La revisione fa riferimento alla documentazione inclusa nella crate `laravel-rust` 0.3.0. Gli esempi sono estratti didattici: dove mancano modelli, import o servizi applicativi, vanno integrati nel progetto.
 
 ## Versione EPUB
 
 Il libro nasce come Markdown: ogni capitolo è un file in `libro/`. Per generare l'ebook:
 
 ```bash
-pandoc libro/00-leggere-le-firme.md libro/0*.md libro/1*.md \
+pandoc libro/0*.md libro/1*.md \
   -o laravel-rust-crash-course.epub --toc --toc-depth=3 -V lang=it
 ```
 

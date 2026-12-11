@@ -1,20 +1,14 @@
 ---
-title: "Capitolo 08 — Database: query builder, schema, migrazioni, seeder"
+title: "Database e migrazioni"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 08 — Database: query builder, schema, migrazioni, seeder
+# Database e migrazioni
 
-> **Obiettivo:** leggere e scrivere nel database con query tipizzate, versionare
-> lo schema in file condivisi e preparare dati di test ripetibili.
-> **Alla fine saprai:** usare il query builder, descrivere tabelle con lo schema
-> builder, creare e applicare migrazioni, popolare con i seeder e lavorare con
-> transazioni e più connessioni.
+Il query builder permette di costruire istruzioni SQL attraverso chiamate a metodi Rust. È l'equivalente più vicino a SQLAlchemy Core; i modelli ORM, trattati nel capitolo successivo, aggiungono l'associazione tra righe e tipi Rust.
 
-Se vieni da SQLAlchemy, il query builder occupa il posto delle query core e i
-modelli del Capitolo 09 quello dell'ORM. Le stesse chiamate girano su
-PostgreSQL, MySQL e SQLite: cambia il driver, non il codice.
+Una migrazione descrive una modifica allo schema del database, come la creazione di una tabella o l'aggiunta di una colonna. Le migrazioni vengono versionate insieme al codice, evitando di dover ripetere a mano le modifiche in ogni ambiente. Lo schema builder serve a dichiarare queste operazioni in Rust, mentre i seeder inseriscono dati iniziali o di sviluppo.
 
 ---
 
@@ -68,8 +62,7 @@ pub async fn index() -> laravel::Result<Json<Vec<UserRow>>> {
 }
 ```
 
-Ogni valore è legato come parametro, mai interpolato nella stringa SQL: gli
-input utente non possono rompere la query. Il dialetto SQL lo sceglie il driver
+Con i metodi del query builder, i valori dei filtri vengono passati come parametri SQL. Per le espressioni SQL personalizzate occorre continuare a usare parametri e controllare i nomi di colonne ammessi. Il dialetto SQL lo sceglie il driver
 attivo, quindi `limit` e virgolette funzionano su Postgres, MySQL e SQLite
 senza rami condizionali nel tuo codice.
 

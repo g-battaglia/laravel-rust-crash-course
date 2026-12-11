@@ -1,6 +1,6 @@
 # Laravel Rust Crash Course 🇮🇹
 
-> Da FastAPI a Laravel Rust in un pomeriggio. Sintesi in italiano dei [docs ufficiali](https://laravel.com/rust/docs), scritta per chi sviluppa in Python e non ha mai toccato Rust.
+> Guida italiana a Laravel Rust per chi sviluppa in Python. Dalla lettura delle firme dei tipi al primo progetto, con confronti con FastAPI e riferimenti alla [documentazione ufficiale](https://laravel.com/rust/docs).
 
 [![Markdown](https://img.shields.io/badge/formato-Markdown-000000?logo=markdown)](./libro/)
 [![EPUB ready](https://img.shields.io/badge/EPUB-ready-orange?logo=bookstack)](./libro/README.md)
@@ -55,13 +55,13 @@ Niente esercizi, niente compiti: solo spiegazioni con codice commentato e parago
 ## Convertirlo in EPUB
 
 ```bash
-pandoc libro/00-leggere-le-firme.md libro/0*.md libro/1*.md \
+pandoc libro/0*.md libro/1*.md \
   -o laravel-rust-crash-course.epub --toc --toc-depth=3 -V lang=it
 ```
 
 ## Nota onesta
 
-Sintesi non ufficiale dei docs di Laravel Rust 0.x (beta): le API possono cambiare prima della 1.0. Quando questo libro tace un dettaglio, la risposta sta nei [docs ufficiali](https://laravel.com/rust/docs).
+Guida non ufficiale a Laravel Rust 0.x. La revisione degli esempi fa riferimento alla documentazione della crate `laravel-rust` 0.3.0. Molti sono estratti da integrare in un progetto, non programmi autonomi. Le API possono cambiare: consulta la [documentazione ufficiale](https://laravel.com/rust/docs) per la versione utilizzata.
 
 ## Contributi
 

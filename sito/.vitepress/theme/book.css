@@ -1,0 +1,117 @@
+/* Una griglia condivisa tra navigazione, apertura e indice del libro. */
+:root {
+  --book-width: 68rem;
+  --book-gutter: 1.5rem;
+}
+
+@media (min-width: 48rem) {
+  :root { --book-gutter: 2.5rem; }
+}
+
+.VPNavBar.home .wrapper,
+.VPHome .VPHero,
+.VPHome .VPHomeContent {
+  padding-inline: var(--book-gutter);
+}
+
+.VPNavBar.home .container,
+.VPHome .VPHero .container {
+  max-width: var(--book-width);
+}
+
+.VPHome .VPHomeContent {
+  max-width: calc(var(--book-width) + 2 * var(--book-gutter));
+}
+
+/* Wordmark e ricerca appartengono alla stessa griglia, ma non si toccano. */
+.VPNavBarTitle .title { font-size: .9375rem; letter-spacing: -.015em; }
+.VPNavBar .VPNavBarSearch { padding-inline-start: 0; }
+@media (min-width: 48rem) {
+  .VPNavBar.home .VPNavBarSearch { padding-inline-start: 1.75rem; }
+  .VPNavBar .VPNavBarSearchButton {
+    min-height: 34px;
+    padding: .375rem .625rem;
+    border: 1px solid var(--vp-c-divider);
+    background: transparent;
+    border-radius: 6px;
+  }
+  .VPNavBar .VPNavBarSearchButton:hover { background: var(--vp-c-bg-soft); }
+  .VPNavBar .VPNavBarSearchButton .keys { border: 0; padding-inline: .25rem 0; }
+}
+@media (min-width: 60rem) {
+  .VPNavBar.has-sidebar .VPNavBarSearch { padding-inline-start: 2rem; }
+}
+.VPNavBar.home .content-body > .search { margin-inline-end: auto; }
+
+.VPHome .VPHero {
+  padding-block: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + clamp(2.5rem, 5vw, 4.5rem)) 2.75rem;
+}
+
+.VPHome .VPHero .main { width: 100%; min-width: 0; }
+.VPHome .VPHero .text {
+  max-width: none;
+  font-size: clamp(2rem, 4.2vw, 3.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+.VPHome .VPHero .tagline {
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.6;
+  max-width: 42rem;
+  padding-top: .875rem;
+}
+
+.VPHome .VPHero .actions { padding-top: 1.5rem; }
+.VPHome .VPHero .VPButton { border-radius: 7px; font-weight: 600; }
+
+/* Il selettore Aspetto riunisce modalità chiaro/scuro e accento. */
+.VPNavBar .appearance,
+.VPNavScreen .appearance,
+.VPNavBarExtra .appearance { display: none; }
+
+.VPNavBar .social-links { margin-inline-end: 0; }
+
+/* Gerarchia dei capitoli: il titolo è testo, non una stringa di codice. */
+.VPDoc .vp-doc h1 {
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  line-height: 1.23;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.VPDoc .vp-doc h1 .header-anchor { display: none; }
+.VPDoc .vp-doc h2 { border-top: 0; padding-top: 0; margin-top: 2.5rem; }
+.VPDoc .vp-doc h2 .header-anchor { top: 0; }
+.VPDoc .vp-doc h2, .VPDoc .vp-doc h3 { text-wrap: pretty; }
+.VPDoc .vp-doc h1 code, .VPDoc .vp-doc h2 code, .VPDoc .vp-doc h3 code { overflow-wrap: anywhere; }
+.VPDoc .vp-doc hr { margin: 2rem 0; }
+.VPDoc .vp-doc hr + h2 { margin-top: 1.5rem; }
+.VPDoc .vp-doc h1 + blockquote {
+  margin-top: 1.5rem;
+  padding: .25rem 0 .25rem 1rem;
+  border-color: var(--vp-c-brand-1);
+}
+
+/* L'indice a destra va a capo invece di troncare i titoli con puntini. */
+.VPDocAsideOutline .outline-link {
+  white-space: normal;
+  line-height: 1.45;
+  padding-block: .32rem;
+  overflow-wrap: anywhere;
+}
+
+.VPSidebarItem.is-link .link { border-radius: 5px; }
+.VPSidebarItem.is-link.is-active .link {
+  background: color-mix(in srgb, var(--vp-c-brand-1) 9%, transparent);
+}
+
+@media (min-width: 80rem) {
+  .VPDoc.has-aside .content-container { max-width: 48rem; }
+  .VPDoc .content { min-width: 0; }
+  .VPDoc .aside { flex: 0 0 16rem; }
+}

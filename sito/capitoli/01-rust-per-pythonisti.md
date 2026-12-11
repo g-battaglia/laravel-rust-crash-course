@@ -1,40 +1,22 @@
 ---
-title: "Capitolo 01 — Rust minimo indispensabile per pythonisti"
+title: "Rust per chi conosce Python"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 01 — Rust minimo indispensabile per pythonisti
+# Rust per chi conosce Python
 
-> **Obiettivo del capitolo:** darti il 20% di Rust che serve per il 90% di Laravel Rust.
-> **Prerequisito:** sai Python e FastAPI (funzioni, classi, `async/await`, Pydantic).
-> **Alla fine saprai:** leggere e scrivere struct, enum, `Option`/`Result`, `async fn`, macro e `Cargo`.
+Rust è un linguaggio compilato con tipi statici. Il compilatore verifica i tipi e le regole di accesso alla memoria prima che il programma venga eseguito. Chi conosce Python riconoscerà funzioni, collezioni, generics e `async/await`, ma dovrà imparare a distinguere valori posseduti, riferimenti ed errori espliciti.
 
-Questo capitolo è la "cassetta degli attrezzi". Non devi diventare un sistemista Rust:
-devi solo smettere di combattere il compilatore e iniziare a usarlo come assistente.
+Questi concetti ricorrono nelle API di Laravel: una `struct` rappresenta i dati di una richiesta o di un record, `Option<T>` rappresenta un valore assente o presente e `Result<T, E>` distingue il successo dall'errore.
 
 ---
 
-## 1.1 Perché Rust sembra ostile (e perché poi lo amerai)
+## 1.1 Controlli in compilazione
 
-In Python molti errori esplodono **a runtime**:
+Python controlla i tipi durante l'esecuzione. Gli strumenti come mypy possono anticipare molti errori, ma le annotazioni non cambiano le regole di esecuzione del linguaggio. In Rust il compilatore rifiuta, per esempio, una stringa dove è richiesto un intero o l'accesso al contenuto di un `Option<T>` senza gestire il caso assente.
 
-- usi una variabile `None` senza accorgertene,
-- passi una stringa dove serve un intero,
-- due thread modificano la stessa lista.
-
-In Rust questi tre casi **non compilano**. Il prezzo è un compilatore pignolo;
-il guadagno è che se compila, quasi sempre funziona in produzione.
-
-In Laravel Rust questo si traduce in:
-
-- rotte con parametri tipizzati (se il tipo non torna, non compila),
-- validazione dichiarativa sulle struct (niente `if` dimenticati),
-- query con nomi di colonne controllati a compile time,
-- handler `async` che girano su Tokio senza data race.
-
-**Regola mentale n.1:** quando il compilatore protesta, non sta bloccandoti.
-Ti sta dicendo dove avresti avuto un bug in Python alle 3 di notte.
+Il compilatore verifica anche le regole di borrowing: il codice Rust sicuro non può introdurre data race. Questo non elimina gli errori di logica, gli errori del database o gli input HTTP non validi, che vanno ancora gestiti e testati.
 
 ---
 
@@ -84,10 +66,9 @@ let tags: Vec<String> = vec!["rust".into(), "laravel".into()];
 
 ---
 
-## 1.3 Ownership e borrowing: l'unico concetto davvero nuovo
+## 1.3 Ownership e borrowing
 
-Python ha il garbage collector: crea oggetti e non ci pensi più.
-Rust non ha GC: **ogni valore ha un unico proprietario**. Quando il proprietario
+Python gestisce automaticamente la durata degli oggetti. Rust usa il sistema di ownership: **ogni valore ha un proprietario**. Quando il proprietario
 esce dallo scope, il valore viene liberato automaticamente.
 
 ```rust
@@ -151,8 +132,7 @@ Quando vedi `next.run(request).await` nei middleware, `request` viene
 *consumata* (move): è così che Axum evita copie e data race con migliaia
 di connessioni concorrenti su pochi thread Tokio.
 
-**Trucco da principiante:** se il compilatore dice
-`borrowed value does not live long enough`, quasi sempre basta un `.clone()`:
+L'errore `borrowed value does not live long enough` indica che un riferimento durerebbe più a lungo del valore a cui punta. Puoi modificare la durata del riferimento o, quando serve davvero un valore indipendente, duplicare il dato con `.clone()`:
 
 ```rust
 let nome = String::from("Ada");
@@ -160,7 +140,7 @@ let copia = nome.clone(); // duplico esplicitamente (costa, ma è chiaro)
 println!("{} {}", nome, copia);
 ```
 
-Usa `clone()` senza farti problemi all'inizio: il costo vero lo misuri con il profiler, quando l'app esiste.
+Clonare una `String` copia i suoi dati. Se una funzione deve soltanto leggerli, preferisci un riferimento come `&str`.
 
 ---
 
@@ -243,7 +223,7 @@ match dividi(1.0, 2.0) {
 // Senza `?`: match annidati illeggibili.
 // Con `?`: se è Err, la funzione esce subito con quell'errore.
 async fn esempio() -> laravel::Result<()> {
-    let x = dividi(1.0, 2.0).map_err(|e| laravel::anyhow!(e))?;
+    let x = dividi(1.0, 2.0).map_err(laravel::Error::msg)?;
     println!("{}", x);
     Ok(())
 }
@@ -272,14 +252,14 @@ Usali nei test e negli script usa-e-getta. Nel codice dell'app usa `?` o `match`
 
 ---
 
-## 1.6 Struct, enum, impl: le tue "classi" e i tuoi "Pydantic"
+## 1.6 Struct, enum e impl
 
 ### Struct: contenitori di dati tipizzati
 
 ```rust
 use serde::{Deserialize, Serialize};
 
-// Come un modello Pydantic, ma validato a compile time:
+// Struct serializzabile; i tipi sono verificati in compilazione.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct NewPost {
     title: String, // obbligatorio
@@ -367,7 +347,7 @@ In Laravel incontrerai spesso:
 
 ---
 
-## 1.8 async/await e Tokio: sai già tutto (da FastAPI)
+## 1.8 async/await e Tokio
 
 ```rust
 // Python (FastAPI):
@@ -376,7 +356,7 @@ In Laravel incontrerai spesso:
 //       users = await db.fetch_all("SELECT ...")
 //       return users
 
-// Rust (Laravel/Axum): identico, con tipi espliciti.
+// Rust (Laravel): stessa operazione, con tipi ed errori espliciti.
 pub async fn index() -> laravel::Result<Json<Vec<User>>> {
     let users = User::all().await?; // .await sospende SENZA bloccare il thread
     Ok(Json(users))
@@ -403,7 +383,7 @@ let users = User::all().await?;
 
 ## 1.9 Macro e attributi: codice che scrive codice
 
-Le righe con `#[...]` e `!` sono **macro**: generano boilerplate per te.
+Le macro espandono codice durante la compilazione. Le macro invocate con `!`, come `vec![]`, sono diverse dalle macro di attributo e dai `derive` scritti con `#[...]`. Non tutti gli attributi Rust sono macro.
 
 ```rust
 // `derive` genera automaticamente le implementazioni dei trait standard:

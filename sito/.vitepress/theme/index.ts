@@ -6,10 +6,15 @@
 import { h } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import './catppuccin-mocha-mauve.css'
+import './book.css'
 import AccentSwitch from './components/AccentSwitch.vue'
+import BookIndex from './components/BookIndex.vue'
 
 export default {
   extends: DefaultTheme,
+  enhanceApp({ app }) {
+    app.component('BookIndex', BookIndex)
+  },
   Layout() {
     return h(DefaultTheme.Layout, null, {
       'nav-bar-content-after': () => h(AccentSwitch),

@@ -1,19 +1,14 @@
 ---
-title: "Capitolo 07 — Middleware, sessione, cookie, CSRF e limiti"
+title: "Middleware e sicurezza HTTP"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 07 — Middleware, sessione, cookie, CSRF e limiti
+# Middleware e sicurezza HTTP
 
-> **Obiettivo:** filtrare le richieste prima degli handler e gestire lo stato
-> del browser senza buchi di sicurezza.
-> **Alla fine saprai:** scrivere middleware, usarli globalmente o per rotta,
-> leggere sessione e cookie, proteggere i form e limitare il traffico.
+Un middleware è una funzione eseguita durante il percorso di una richiesta HTTP, prima o dopo l'handler. Serve per applicare una regola a più rotte: per esempio, richiedere un utente autenticato o aggiungere un'intestazione alla risposta.
 
-In FastAPI metti la logica trasversale nei middleware ASGI o nelle dipendenze
-con `yield`. Qui i middleware sono `async fn` marcate con attributo, che
-ricevono richiesta e `next` e decidono se far proseguire o rispondere subito.
+Come nei middleware di FastAPI, una funzione Laravel Rust può far proseguire la richiesta invocando `next` oppure rispondere direttamente. Le sessioni, i cookie e le protezioni dei form web sono altre funzionalità gestite nella stessa pipeline.
 
 ---
 
@@ -71,7 +66,7 @@ pub async fn timed(request: Request, next: Next) -> laravel::Result<Response> {
 ```rust
 // src/app.rs: middleware per TUTTE le richieste (proxy fidati, header sicuri...).
 Application::configure()
-    .with_middleware(|m| {
+    .with_middleware(|m, _| {
         m.global(timed); // il tuo
         m.trust_proxies(["10.0.0.0/8"]); // X-Forwarded-* fidati dietro LB
     })
@@ -267,7 +262,7 @@ per compressione, tracing e concorrenza, senza cambiare gli handler.
 
 ---
 
-## 7.9 L'ordine conta: leggere la cipolla
+## 7.9 Ordine di esecuzione dei middleware
 
 Quando due middleware toccano la stessa richiesta, conta chi gira per primo.
 L'autenticazione va prima dell'autorizzazione (inutile controllare i permessi

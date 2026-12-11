@@ -1,20 +1,14 @@
 ---
-title: "Capitolo 05 — Handler: funzioni che rispondono alle richieste"
+title: "Handler"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 05 — Handler: funzioni che rispondono alle richieste
+# Handler
 
-> **Obiettivo:** scrivere handler che dichiarano input e servizi come argomenti
-> e lasciano al framework risoluzione, validazione ed errori.
-> **Alla fine saprai:** organizzare i moduli, usare gli estrattori, gestire il
-> model binding e collegare ogni rotta all'handler giusto.
+Un **handler** è la funzione che Laravel esegue quando una richiesta HTTP corrisponde a una rotta. Può leggere i dati in ingresso, interrogare il database e restituire una risposta, per esempio JSON, una pagina HTML o un redirect.
 
-In FastAPI la firma di un endpoint è già metà del lavoro: tipi Pydantic per il
-body, `Depends` per utente e sessione, `response_model` per l'uscita. L'handler
-di Laravel Rust segue la stessa idea con strumenti diversi: una `async fn` i cui
-argomenti (estrattori) il framework costruisce dalla richiesta in arrivo.
+In FastAPI, la funzione Python sotto il decoratore `@app.get(...)` svolge lo stesso ruolo. In Laravel Rust si usa normalmente una `async fn`. Gli argomenti della funzione descrivono ciò che le serve: gli estrattori (extractors) costruiscono i valori a partire dalla richiesta o dai servizi del framework. `Valid<T>` fornisce un input validato e `Json<T>` rappresenta una risposta JSON.
 
 ---
 
@@ -132,21 +126,20 @@ pub async fn ping(request: Request) -> String {
 }
 
 // Servizi registrati nel container (client HTTP, storage, orologio...).
-pub async fn sync(client: HttpClient) -> laravel::Result<Json<Report>> {
+pub async fn sync(client: Inject<HttpClient>) -> laravel::Result<Json<Report>> {
     /* ... */
 }
 ```
 
-Gli estrattori si combinano liberamente. L'ordine degli argomenti non conta,
-ognuno viene risolto per tipo:
+Gli estrattori si combinano nella firma. Quelli che consumano il corpo della richiesta, come `Valid<T>` e `Json<T>`, devono essere gli ultimi argomenti. Il resto viene risolto prima:
 
 ```rust
 pub async fn update(
-    post: Post, // dal segmento {post}
-    Valid(input): Valid<EditPost>, // dal body validato
-    client: HttpClient, // dal container
+    mut post: Post, // dal segmento {post}
+    client: Inject<HttpClient>, // servizio applicativo dal container
+    Valid(input): Valid<EditPost>, // consuma il body
 ) -> laravel::Result<Redirect> {
-    update!(post => { ..input }).await?;
+    update!(post { ..input }).await?;
     client.ping_webhook(&post).await?;
     Ok(redirect!(show, &post))
 }
@@ -154,7 +147,7 @@ pub async fn update(
 
 ---
 
-## 5.3 Quando una funzione NON è un handler
+## 5.3 Funzioni interne e handler
 
 Il compilatore accetta come handler solo funzioni le cui firme sono composte
 di estrattori validi e ritorni convertibili in risposta. Se una funzione serve
@@ -164,7 +157,7 @@ funzione normale e chiamala dagli handler:
 ```rust
 // Helper interno: niente estrattori, niente problemi.
 async fn carica_post_con_autore(id: i64) -> laravel::Result<(Post, User)> {
-    let post = Post::find(id).await?;
+    let post = Post::find_or_fail(id).await?;
     let autore = post.autore().await?;
     Ok((post, autore))
 }
@@ -266,7 +259,7 @@ Da qui derivano tre abitudini che ripagano:
 
 ---
 
-## 5.7 Handler magri: la logica di dominio sta altrove
+## 5.7 Separare la logica di dominio
 
 Un handler sano fa tre cose: riceve input già validato, chiama una o due
 operazioni del dominio, sceglie la risposta. Quando servono rami annidati,

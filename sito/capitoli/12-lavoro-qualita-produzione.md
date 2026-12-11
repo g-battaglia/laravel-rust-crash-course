@@ -1,19 +1,14 @@
 ---
-title: "Capitolo 12 — Lavoro fuori richiesta, qualità, produzione"
+title: "Job, test e produzione"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 12 — Lavoro fuori richiesta, qualità, produzione
+# Job, test e produzione
 
-> **Obiettivo:** eseguire lavoro lento senza bloccare le risposte, reagire agli
-> eventi del dominio e pubblicare con test e monitoraggio.
-> **Alla fine saprai:** usare cache e code, emettere eventi, scrivere comandi e
-> schedulazioni, trasmettere realtime, testare e fare deploy.
+Un job è un'unità di lavoro che può essere accodata ed eseguita da un worker, un processo separato dall'handler HTTP. È utile quando un'attività, come l'invio di una mail, non deve ritardare la risposta al browser. La cache conserva valori riutilizzabili, mentre gli eventi permettono a più listener di reagire a un fatto dell'applicazione.
 
-In FastAPI queste funzioni arrivano da Celery, Redis, APScheduler e pytest
-assemblati a mano. Qui condividono configurazione, code e test helper con il
-resto dell'app: un solo `.env` e un solo `laravel dev` che avvia anche il worker.
+In Python si ricorre spesso a Celery, Redis e a uno scheduler. Laravel Rust integra strumenti per questi compiti con la configurazione dell'applicazione, oltre a helper per test, logging e deploy.
 
 ---
 
@@ -142,20 +137,21 @@ vive nei moduli utility con la stessa configurazione tipizzata del resto.
 
 ```rust
 // tests/crea_post.rs
-use app::models::{Post, User}; // la libreria si chiama sempre `app`
+use app::models::{Post, User};
+use laravel::testing::prelude::*;
 
-#[tokio::test] // test async sul runtime Tokio, come pytest-asyncio sempre attivo
-async fn un_utente_crea_un_post() {
-    let app = TestApp::new().await; // app isolata con DB di test
-    let user = User::factory().create().await?; // record valido in una riga
+#[laravel::test]
+async fn un_utente_crea_un_post(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
 
-    let res = app
-        .post("/posts", &serde_json::json!({ "title": "Ciao", "body": "Contenuto vero" }))
-        .acting_as(&user) // sessione dell'utente, senza form di login
-        .await;
+    app.post("/posts")
+        .acting_as(&user)
+        .form([("title", "Ciao"), ("body", "Contenuto vero")])
+        .await
+        .assert_redirect();
 
-    res.assert_redirect(); // segue le convenzioni del Capitolo 06
     assert!(Post::query().filter(Post::title.eq("Ciao")).exists().await?);
+    Ok(())
 }
 ```
 
@@ -167,20 +163,24 @@ negato), quelli delle API controllano status e chiavi del JSON, quelli dei job
 verificano effetti e idempotenza rieseguendo.
 
 ```rust
-#[tokio::test]
-async fn la_mail_di_benvenuto_parte_in_coda() {
-    let app = TestApp::new().await;
-    Mail::fake(); // intercetta: niente SMTP vero, consegne ispezionabili
-    Queue::fake(); // idem per i job: accodati ma non eseguiti
+// WelcomeMail è il mailable definito dall'applicazione.
+use laravel::mail;
+use laravel::testing::prelude::*;
 
-    let res = app.post("/register", &json!({
-        "name": "Ada", "email": "ada@esempio.it", "password": "segretissima123",
-        "password_confirmation": "segretissima123"
-    })).await;
+#[laravel::test]
+async fn la_mail_di_benvenuto_parte_in_coda(app: Application) {
+    let mail = mail::fake();
 
-    res.assert_redirect();
-    assert!(Mail::sent_to("ada@esempio.it")); // la coda contiene la welcome mail
-    assert!(User::query().filter(User::email.eq("ada@esempio.it")).exists().await?);
+    app.post("/register")
+        .form([
+            ("name", "Ada"), ("email", "ada@esempio.it"),
+            ("password", "password-di-test"),
+            ("password_confirmation", "password-di-test"),
+        ])
+        .await
+        .assert_redirect();
+
+    mail.assert_queued::<WelcomeMail>();
 }
 ```
 
@@ -241,9 +241,7 @@ schema in disaccordo.
 
 ## 12.10 Concorrenza, processi esterni e rollout graduale
 
-Quando due chiamate esterne non dipendono l'una dall'altra, eseguirle insieme
-dimezza il tempo della richiesta. I task concorrenti del framework lanciano i
-rami e raccolgono i risultati con un solo `.await`, propagando il primo errore:
+Quando due chiamate esterne sono indipendenti, attenderle in concorrenza può ridurre la latenza rispetto a eseguirle in sequenza. La macro `tokio::try_join!` attende entrambi i risultati oppure restituisce il primo errore:
 
 ```rust
 // Preventivo voli + hotel in parallelo: il totale aspetta il più lento, non la somma.
@@ -258,20 +256,21 @@ isolati con timeout e limiti di memoria: se il binario esterno si pianta, muore
 lui e non il worker. Output e codice di uscita finiscono nei log del job che
 li ha lanciati.
 
-Il rollout graduale evita di scoprire un bug su tutto il traffico insieme. I
-feature flag accendono la novità per percentuali o per segmenti, la lotteria
-decide il campione in modo stabile per utente:
+Un feature flag consente di abilitare una funzionalità per una parte degli utenti. `Lottery::odds(1, 20).draw()` effettua un'estrazione con probabilità del 5% a ogni chiamata. Per mantenere lo stesso risultato per utente, l'estrazione deve avvenire nella definizione di un flag: Laravel memorizza il valore risolto.
 
 ```rust
-// Solo il 5% degli utenti vede il nuovo motore di ricerca, per una settimana.
-if feature::attivo("nuova-ricerca", &user) && Lottery::odds(1, 20).vince() {
-    return ricerca_v2(&query).await;
+// src/features.rs
+use laravel::feature::flag;
+use laravel::lottery::Lottery;
+use crate::models::User;
+
+#[flag]
+pub fn new_search(_user: &User) -> bool {
+    Lottery::odds(1, 20).draw()
 }
-ricerca_v1(&query).await
 ```
 
-Le metriche del periodo (errori, latenza, conversioni) decidono se salire al
-25% o spegnere tutto con un interruttore invece che con un deploy d'urgenza.
+Nell'handler, il controllo `user.features().active(features::new_search).await?` restituisce il valore del flag per l'utente. Con lo store database occorre prima creare la tabella delle feature. Cambiare la percentuale nella funzione non modifica automaticamente i valori già memorizzati.
 
 
 

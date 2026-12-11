@@ -1,14 +1,14 @@
 ---
-title: "Capitolo 02 — Installazione e primo progetto"
+title: "Installazione e primo progetto"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 02 — Installazione e primo progetto
+# Installazione e primo progetto
 
-> **Obiettivo:** passare da zero a `http://127.0.0.1:8000` con database migrato.
-> **Tempo stimato:** 30 minuti (la prima compilazione richiede diversi minuti perché scarica e costruisce tutte le dipendenze).
-> **Alla fine avrai:** CLI funzionante, app compilata, DB migrato, hot reload attivo.
+Un progetto Laravel Rust include l'applicazione backend, la configurazione, le migrazioni del database e, a seconda dello starter kit, il frontend. Per svilupparlo in locale servono il compilatore Rust, Cargo e la CLI Laravel; Node.js serve se il progetto usa la pipeline frontend.
+
+Il comando `laravel dev` avvia l'ambiente di sviluppo. Prima di eseguirlo occorre configurare il database e applicare le migrazioni.
 
 ---
 
@@ -17,7 +17,7 @@ lang: it
 Laravel Rust è un framework **full-stack** costruito su due fondamenta:
 
 - **Axum** — il router HTTP (analogo a Starlette sotto FastAPI).
-- **Tokio** — il runtime async (analogo ad `asyncio`/`uvicorn`, ma multi-thread).
+- **Tokio**: il runtime asincrono, analogo per ruolo ad `asyncio`, con uno scheduler che può usare più thread. Uvicorn è invece un server ASGI.
 
 Sopra ci sono routing, middleware, sessioni, ORM, code, mail, test helper:
 tutto ciò che in FastAPI assembli a mano (Alembic + pydantic-settings +

@@ -1,19 +1,14 @@
 ---
-title: "Capitolo 04 — Routing: l'indice dell'applicazione"
+title: "Routing"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 04 — Routing: l'indice dell'applicazione
+# Routing
 
-> **Obiettivo:** esporre pagine ed endpoint con rotte leggibili, parametri tipizzati
-> e URL generati dagli handler invece che scritti a mano.
-> **Alla fine saprai:** usare i due file di rotte, parametri e model binding, gruppi,
-> risorse convenzionali, redirect, fallback e health check.
+Una rotta associa un metodo HTTP e un percorso URL a una funzione. Per esempio, `GET /posts` può invocare una funzione che legge i post dal database, mentre `POST /posts` può invocare una funzione che ne crea uno. Queste funzioni si chiamano handler.
 
-Un file di rotte è una funzione che riceve un `Router` e dichiara coppie
-metodo più URI più codice da eseguire. Tenerlo corto è una scelta di leggibilità:
-l'elenco degli indirizzi resta in un posto, la logica sta negli handler.
+In FastAPI si registrano le rotte con decoratori come `@app.get("/posts")`. In Laravel Rust un file di rotte contiene una funzione che riceve un `Router` e registra le associazioni. La logica della richiesta rimane negli handler.
 
 ---
 
@@ -260,7 +255,9 @@ Sette azioni con nomi fissi (index, show, store, update, destroy più create
 ed edit per i form) si dichiarano così:
 
 ```rust
-route.resource("posts", posts::controller);
+use laravel::routing::resource;
+
+resource!(posts);
 ```
 
 Equivale a scrivere le sette rotte a mano, con nomi e verbi già coerenti.
@@ -268,12 +265,11 @@ Quando serve solo una parte:
 
 ```rust
 // Solo lettura pubblica...
-route.resource("posts", posts::controller).only(["index", "show"]);
+resource!(posts::{index, show});
 
-// ...e scrittura altrove, con middleware diverso.
-route.middleware(auth).group(|route| {
-    route.resource("posts", posts::controller).except(["index", "show"]);
-});
+// In alternativa si possono escludere azioni con Action.
+use laravel::routing::Action;
+resource!(posts).except([Action::Create, Action::Edit]);
 ```
 
 Le varianti coprono i casi ricorrenti: risorsa annidata nel modulo del padre
@@ -315,9 +311,7 @@ laravel route:list # tabella di metodo, URI, handler e middleware
 
 1. Rotta registrata nel file sbagliato: una POST JSON in `web.rs` inciampa
    nel CSRF, una pagina con form in `api.rs` perde sessione e cookie.
-2. Ordine delle rotte: `/posts/crea` definita dopo `/posts/{post}` non verrà
-   mai raggiunta, perché `crea` matcha il parametro. Le rotte statiche vanno
-   prima di quelle con parametri sullo stesso prefisso.
+2. Precedenza delle rotte: un segmento fisso come `/posts/crea` prevale su `/posts/{post}` indipendentemente dall'ordine di registrazione. Tra più rotte con dominio, invece, conta l'ordine. Controlla metodo, percorso e dominio se l'handler atteso non viene eseguito.
 3. Handler non importato nel file di rotte o modulo non dichiarato in
    `handlers/mod.rs`: il compilatore lo segnala, basta aggiungere la riga.
 4. Dimenticare `.api_prefix` dopo aver versionato le API: i client chiamano
