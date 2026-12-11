@@ -1,6 +1,7 @@
 // .vitepress/config.mts — configurazione del sito (VitePress v2).
 import { defineConfig } from 'vitepress'
 import { initAccentScript } from './theme/accents.ts'
+import { initReadingSizeScript } from './theme/reading-size.ts'
 
 export default defineConfig({
   title: 'Laravel Rust Crash Course',
@@ -13,7 +14,10 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   // Seleziona l'accento prima del primo frame, non durante l'hydration.
-  head: [['script', { id: 'check-book-accent' }, initAccentScript]],
+  head: [
+    ['script', { id: 'check-book-accent' }, initAccentScript],
+    ['script', { id: 'check-reading-size' }, initReadingSizeScript],
+  ],
 
   markdown: {
     lineNumbers: true,
@@ -25,6 +29,8 @@ export default defineConfig({
   themeConfig: {
     // Marchio testuale compatto; il titolo completo resta nella home.
     siteTitle: 'Laravel Rust',
+    sidebarMenuLabel: 'Capitoli',
+    returnToTopLabel: 'Torna in alto',
     nav: [
       { text: 'Il libro', link: '/capitoli/00-leggere-le-firme', activeMatch: '/capitoli/' },
       { text: 'Guida', link: '/guida' },

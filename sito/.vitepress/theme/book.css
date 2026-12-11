@@ -2,10 +2,28 @@
 :root {
   --book-width: 68rem;
   --book-gutter: 1.5rem;
+  --book-doc-gutter: 1.5rem;
+  --book-reading-scale: 1;
 }
 
+/* Il fattore viene scelto prima del primo paint dallo script nell'head. */
+:root[data-reading-size='90'] { --book-reading-scale: .9; }
+:root[data-reading-size='110'] { --book-reading-scale: 1.1; }
+:root[data-reading-size='120'] { --book-reading-scale: 1.2; }
+:root[data-reading-size='130'] { --book-reading-scale: 1.3; }
+:root[data-reading-size='140'] { --book-reading-scale: 1.4; }
+:root[data-reading-size='150'] { --book-reading-scale: 1.5; }
+:root[data-reading-size='160'] { --book-reading-scale: 1.6; }
+
 @media (min-width: 48rem) {
+  :root { --book-gutter: 2rem; --book-doc-gutter: 2rem; }
+}
+@media (min-width: 80rem) {
   :root { --book-gutter: 2.5rem; }
+}
+/* Sul tablet in orizzontale lasciamo più spazio alla colonna di lettura. */
+@media (60rem <= width < 80rem) {
+  :root { --vp-sidebar-width: 15rem; }
 }
 
 .VPNavBar.home .wrapper,
@@ -36,8 +54,14 @@
   .VPNavBar .VPNavBarSearchButton:hover { background: var(--vp-c-bg-soft); }
   .VPNavBar .VPNavBarSearchButton .keys { border: 0; padding-inline: .25rem 0; }
 }
+/* Sulle pagine del libro ricerca e testo condividono il medesimo margine. */
+.VPNavBar:not(.home) .wrapper { padding-inline: var(--book-doc-gutter); }
+.VPNavBar:not(.has-sidebar):not(.home) .container { max-width: var(--book-width); }
+@media (48rem <= width < 60rem) {
+  .VPNavBar:not(.home) .VPNavBarSearch { padding-inline-start: 1rem; }
+}
 @media (min-width: 60rem) {
-  .VPNavBar.has-sidebar .VPNavBarSearch { padding-inline-start: 2rem; }
+  .VPNavBar.has-sidebar .VPNavBarSearch { padding-inline-start: var(--book-doc-gutter); }
 }
 .VPNavBar.home .content-body > .search { margin-inline-end: auto; }
 
@@ -71,9 +95,39 @@
 
 .VPNavBar .social-links { margin-inline-end: 0; }
 
-/* Gerarchia dei capitoli: il titolo è testo, non una stringa di codice. */
+/* Un solo margine: VitePress aggiungeva padding sia al documento che alla
+   colonna centrale, poi ne centrava il testo. Manteniamo la griglia del nav. */
+.VPContent .VPDoc { padding-inline: var(--book-doc-gutter); }
+.VPContent .VPDoc > .container { justify-content: flex-start; }
+.VPContent .VPDoc:not(.has-sidebar) > .container { max-width: var(--book-width); }
+.VPContent .VPDoc > .container > .content {
+  min-width: 0;
+  max-width: 48rem;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.VPContent .VPDoc:not(.has-sidebar) > .container > .content { max-width: 48rem; }
+.VPContent .VPDoc.has-aside > .container > .content > .content-container { max-width: none; margin-inline: 0; }
+.VPContent .VPDoc > .container > .aside { flex: 0 0 16rem; }
+@media (max-width: 79.999rem) {
+  .VPContent .VPDoc { padding-block-start: 2rem; }
+  .VPContent .VPDoc > .container > .content { max-width: none; }
+}
+/* Nelle dimensioni maggiori del tablet la sidebar resta disponibile, mentre
+   VitePress espone l'indice della pagina nella barra locale a scomparsa. */
+@media (60rem <= width < 80rem) {
+  .VPLocalNav.has-sidebar .container { justify-content: flex-end; }
+}
+
+/* La dimensione scelta modifica il testo, le intestazioni e il codice, non
+   i menu né gli elementi di navigazione. I blocchi lunghi scorrono da soli. */
+.VPDoc .vp-doc {
+  font-size: calc(1rem * var(--book-reading-scale));
+  overflow-wrap: anywhere;
+  --book-code-gutter: calc(2rem * var(--book-reading-scale));
+}
 .VPDoc .vp-doc h1 {
-  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  font-size: calc(clamp(1.8rem, 3vw, 2.35rem) * var(--book-reading-scale));
   line-height: 1.23;
   font-weight: 650;
   letter-spacing: -0.035em;
@@ -81,9 +135,16 @@
 }
 
 .VPDoc .vp-doc h1 .header-anchor { display: none; }
-.VPDoc .vp-doc h2 { border-top: 0; padding-top: 0; margin-top: 2.5rem; }
+.VPDoc .vp-doc h2 { border-top: 0; padding-top: 0; margin-top: 2.5rem; font-size: 1.5em; }
 .VPDoc .vp-doc h2 .header-anchor { top: 0; }
+.VPDoc .vp-doc h3 { font-size: 1.25em; }
+.VPDoc .vp-doc h4 { font-size: 1.125em; }
 .VPDoc .vp-doc h2, .VPDoc .vp-doc h3 { text-wrap: pretty; }
+.VPDoc .vp-doc blockquote > p { font-size: 1em; }
+.VPDoc .vp-doc th, .VPDoc .vp-doc td, .VPDoc .vp-doc .footnotes, .VPDoc .vp-doc .custom-block { font-size: .875em; }
+.VPDoc .vp-doc div[class*='language-'].line-numbers-mode { padding-inline-start: var(--book-code-gutter); }
+.VPDoc .vp-doc .line-numbers-wrapper { width: var(--book-code-gutter); }
+.VPDoc .vp-doc div[class*='language-'] code { overflow-wrap: normal; }
 .VPDoc .vp-doc h1 code, .VPDoc .vp-doc h2 code, .VPDoc .vp-doc h3 code { overflow-wrap: anywhere; }
 .VPDoc .vp-doc hr { margin: 2rem 0; }
 .VPDoc .vp-doc hr + h2 { margin-top: 1.5rem; }
@@ -110,8 +171,9 @@
   background: color-mix(in srgb, var(--vp-c-brand-1) 9%, transparent);
 }
 
-@media (min-width: 80rem) {
-  .VPDoc.has-aside .content-container { max-width: 48rem; }
-  .VPDoc .content { min-width: 0; }
-  .VPDoc .aside { flex: 0 0 16rem; }
+/* Il menu dell'aspetto deve rimanere nel viewport anche in portrait. */
+@media (max-width: 40rem) {
+  .VPDoc .vp-doc div[class*='language-'] { margin-inline: 0; border-radius: .5rem; }
+  .VPNavBar:not(.home) .wrapper { padding-inline: var(--book-doc-gutter) .5rem; }
+  .VPNavBar .accent-picker .appearance-panel { right: auto; left: auto; position: fixed; inset-inline-end: 1rem; top: calc(var(--vp-nav-height) - .25rem); max-height: calc(100dvh - var(--vp-nav-height) - 1rem); overflow-y: auto; }
 }
