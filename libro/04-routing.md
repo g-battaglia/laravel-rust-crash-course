@@ -21,6 +21,8 @@ l'elenco degli indirizzi resta in un posto, la logica sta negli handler.
 
 ```rust
 // src/app.rs: qui decidi quali file esistono e come si comportano.
+// La sintassi smontata pezzo per pezzo sta nel §3.4: builder, closure,
+// trattino basso e funzioni passate senza parentesi.
 Application::configure()
     .with_routing(|routing, _| {
         routing

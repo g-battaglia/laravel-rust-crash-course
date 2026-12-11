@@ -158,7 +158,88 @@ di errore mostrano rotta, cause e frammenti di richiesta a chiunque le apra.
 
 ---
 
-## 3.4 Il viaggio di una richiesta, passo per passo
+## 3.4 Smontiamo `.with_routing(|routing, _| {`
+
+Questa riga compare in `src/app.rs` e assembla metà applicazione, ma al primo
+incontro sembra un geroglifico. Smontiamola pezzo per pezzo: sono quattro idee
+comuni, scritte in modo compatto.
+
+```rust
+// src/app.rs: il punto dove l'app viene assemblata.
+Application::configure() // 1. crea un assemblatore vuoto (builder)
+    .with_service(HttpClient::with_pool(20)) // 2. registra un servizio condiviso
+    .with_middleware(|m| { // 3. configura i middleware globali
+        m.trust_proxies(["10.0.0.0/8"]);
+    })
+    .with_routing(|routing, _| { // 4. dichiara le rotte
+        routing
+            .web(routes::web::routes) // pagine e form del browser
+            .api(routes::api::routes) // endpoint JSON, prefisso /api
+            .health("/up"); // rotta di servizio per il monitoraggio
+    })
+```
+
+**Primo pezzo: il builder.** `Application::configure()` crea un oggetto
+incompleto e ogni metodo `with_*` aggiunge un tassello, restituendo
+l'assemblatore per la chiamata successiva. È lo stesso schema di quando in
+Python configuri un'app riga dopo riga:
+
+```python
+# FastAPI: prima crei l'app, poi attacchi pezzi.
+app = FastAPI()
+app.include_router(web_router)
+app.add_middleware(SessionMiddleware, secret_key=...)
+```
+
+```rust
+// Laravel Rust: la stessa sequenza, scritta come catena.
+// Il punto a inizio riga dice "sull'oggetto di prima, chiama quest'altro metodo".
+Application::configure()
+    .with_service(HttpClient::with_pool(20))
+    .with_routing(|routing, _| { /* ... */ })
+```
+
+**Secondo pezzo: la closure.** `|routing, _| { ... }` è una funzione anonima
+scritta sul posto, come una `lambda` o una `def` passata come argomento. Il
+framework la chiamerà più tardi, consegnandole due valori: l'oggetto su cui
+registrare le rotte e un secondo parametro che a noi non serve.
+
+```python
+# Python: funzione passata a un configuratore.
+# `routing` lo riempie il framework, il corpo lo scrivi tu.
+def mie_rotte(routing, _extra=None):
+    routing.web(web_routes)
+    routing.api(api_routes)
+```
+
+```rust
+// Rust: identico, in forma anonima tra |...| e le graffe.
+.with_routing(|routing, _| {
+    routing
+        .web(routes::web::routes)
+        .api(routes::api::routes);
+})
+```
+
+**Terzo pezzo: il trattino basso.** `_` significa "questo parametro esiste ma
+lo ignoro di proposito". Senza di lui il compilatore protesterebbe per un
+parametro inutilizzato; con lui dichiari l'intenzione. Lo ritroverai ovunque:
+argomenti ignorati, valori scartati con `let _ = ...`, secondi elementi di
+coppie che non servono.
+
+**Quarto pezzo: la funzione passata senza parentesi.** `routes::web::routes`
+è scritta senza `()` perché non la stiamo chiamando: stiamo consegnando la
+funzione stessa al metodo `.web()`, che la chiamerà al momento giusto con il
+`Router` pronto. In Python faresti la stessa cosa passando `web_routes`
+senza parentesi a `include_router`.
+
+Mettendo tutto insieme, la riga dice: "configura l'app; per le rotte, prendi
+questo oggetto `routing` e registra su di lui le rotte web, quelle api e
+l'health check". Una volta letta così, ogni altro `with_*` si legge da solo:
+`with_service` registra costruzioni, `with_middleware` registra filtri, sempre
+con lo stesso schema oggetto-più-funzione.
+
+## 3.5 Il viaggio di una richiesta, passo per passo
 
 Prendi `POST /posts` con un form valido e un utente loggato. Succede questo:
 
@@ -206,7 +287,7 @@ pub async fn store(Valid(input): Valid<NewPost>) -> laravel::Result<Redirect> {
 
 ---
 
-## 3.5 Service container: dove vivono i servizi condivisi
+## 3.6 Service container: dove vivono i servizi condivisi
 
 Il container registra come costruire i servizi che l'app riusa: client HTTP
 con pool di connessioni, client di storage, gateway di pagamento, orologio
@@ -237,7 +318,7 @@ servizio registrato male blocca la build invece di fallire alla prima chiamata.
 
 ---
 
-## 3.6 Il context: dati legati alla singola richiesta
+## 3.7 Il context: dati legati alla singola richiesta
 
 Il container contiene servizi che vivono quanto l'app. Il context contiene dati
 che vivono quanto **una** richiesta: utente autenticato, tenant corrente,
@@ -260,7 +341,7 @@ scopri compilando, non leggendo i log di produzione.
 
 ---
 
-## 3.7 Il prelude e le macro: il vocabolario condiviso
+## 3.8 Il prelude e le macro: il vocabolario condiviso
 
 ```rust
 use laravel::prelude::*; // Router, Json, Valid, redirect!, props!, Serialize...
