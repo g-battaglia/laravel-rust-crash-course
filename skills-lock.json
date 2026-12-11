@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "testing-laravel-rust-apps": {
+      "commit": "9d98610f059943f741cf6205a8613a8866bd2cf7",
+      "computedHash": "89c2ff0d5b4e629cf7b08e7c865e40de7385106332032e6c656d818a451475ca",
+      "skillPath": ".agents/skills/testing-laravel-rust-apps/SKILL.md",
+      "source": "laravel/rust",
+      "sourceType": "github"
+    },
+    "writing-laravel-rust-apps": {
+      "commit": "9d98610f059943f741cf6205a8613a8866bd2cf7",
+      "computedHash": "889994dd56860f730444c74ce871195c7096949e00aa06ce85ef93d99e8ab77e",
+      "skillPath": ".agents/skills/writing-laravel-rust-apps/SKILL.md",
+      "source": "laravel/rust",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

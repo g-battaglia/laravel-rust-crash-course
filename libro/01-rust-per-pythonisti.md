@@ -1,0 +1,475 @@
+---
+title: "Capitolo 01 — Rust minimo indispensabile per pythonisti"
+book: "Laravel Rust Crash Course"
+lang: it
+---
+
+# Capitolo 01 — Rust minimo indispensabile per pythonisti
+
+> **Obiettivo del capitolo:** darti il 20% di Rust che serve per il 90% di Laravel Rust.
+> **Prerequisito:** sai Python e FastAPI (funzioni, classi, `async/await`, Pydantic).
+> **Alla fine saprai:** leggere e scrivere struct, enum, `Option`/`Result`, `async fn`, macro e `Cargo`.
+
+Questo capitolo è la "cassetta degli attrezzi". Non devi diventare un sistemista Rust:
+devi solo smettere di combattere il compilatore e iniziare a usarlo come assistente.
+
+---
+
+## 1.1 Perché Rust sembra ostile (e perché poi lo amerai)
+
+In Python molti errori esplodono **a runtime**:
+
+- usi una variabile `None` senza accorgertene,
+- passi una stringa dove serve un intero,
+- due thread modificano la stessa lista.
+
+In Rust questi tre casi **non compilano**. Il prezzo è un compilatore pignolo;
+il guadagno è che se compila, quasi sempre funziona in produzione.
+
+In Laravel Rust questo si traduce in:
+
+- rotte con parametri tipizzati (se il tipo non torna, non compila),
+- validazione dichiarativa sulle struct (niente `if` dimenticati),
+- query con nomi di colonne controllati a compile time,
+- handler `async` che girano su Tokio senza data race.
+
+**Regola mentale n.1:** quando il compilatore protesta, non sta bloccandoti.
+Ti sta dicendo dove avresti avuto un bug in Python alle 3 di notte.
+
+---
+
+## 1.2 Variabili, mutabilità e tipi
+
+```rust
+// Python:
+//   x = 1
+//   x = "ciao"   # ok, la variabile cambia tipo
+
+// Rust: ogni variabile ha UN tipo, deciso alla prima assegnazione.
+let nome = "Ada"; // tipo inferito: &str (stringa in sola lettura)
+
+// nome = "Grace"; // ERRORE: `nome` non è mutabile
+
+// `mut` abilita la riassegnazione (ma il tipo resta lo stesso):
+let mut contatore = 0; // i32 inferito
+contatore += 1; // ok
+// contatore = "uno"; // ERRORE: tipo diverso
+
+// Annotazione esplicita quando serve (es. API, decimali, interfacce):
+let voto: f64 = 9.5;
+let attivo: bool = true;
+let anni: u32 = 36;
+```
+
+### Tipi che userai ogni giorno
+
+```rust
+let id: i64 = 42; // intero con segno a 64 bit (id dei modelli)
+let prezzo: f64 = 19.99; // float a 64 bit
+let nome: String = String::from("Ada"); // stringa posseduta, modificabile
+let slug: &str = "ada-lovelace"; // vista su stringa (borrow, vedi dopo)
+let attivo: bool = true;
+let maybe_email: Option<String> = Some("a@x.it".into());
+let tags: Vec<String> = vec!["rust".into(), "laravel".into()];
+```
+
+### Differenze chiave rispetto a Python
+
+| Python | Rust | Nota |
+|---|---|---|
+| `x = 1; x = "s"` | vietato | una variabile = un tipo |
+| mutabile di default | immutabile di default | aggiungi `mut` solo dove serve |
+| `None` implicito | `Option<T>` esplicito | devi gestire il caso vuoto |
+| eccezioni ovunque | `Result<T, E>` esplicito | devi gestire l'errore |
+
+---
+
+## 1.3 Ownership e borrowing: l'unico concetto davvero nuovo
+
+Python ha il garbage collector: crea oggetti e non ci pensi più.
+Rust non ha GC: **ogni valore ha un unico proprietario**. Quando il proprietario
+esce dallo scope, il valore viene liberato automaticamente.
+
+```rust
+fn esempio_ownership() {
+    // `s1` è proprietaria della stringa allocata sullo heap.
+    let s1 = String::from("ciao");
+
+    // MOVE: la proprietà passa a `s2`. `s1` non è più utilizzabile.
+    let s2 = s1;
+    // println!("{}", s1); // ERRORE: value borrowed after move
+
+    println!("{}", s2); // ok: `s2` è il nuovo proprietario
+} // qui `s2` esce dallo scope e la memoria viene liberata. Niente GC.
+```
+
+### Borrow immutabile: leggere senza possedere
+
+```rust
+fn stampa(nome: &String) {
+    // `nome` è un prestito (borrow): posso leggerlo, non liberarlo.
+    println!("ciao {}", nome);
+} // il borrow finisce qui, niente viene liberato.
+
+let s = String::from("Ada");
+stampa(&s); // passo un riferimento con `&`
+stampa(&s); // posso prestare quante volte voglio (in lettura)
+println!("{}", s); // `s` è ancora mia
+```
+
+### Borrow mutabile: modificare, ma in esclusiva
+
+```rust
+fn aggiungi_punto(s: &mut String) {
+    s.push_str("!");
+}
+
+let mut s = String::from("ciao");
+aggiungi_punto(&mut s); // un solo borrow mutabile alla volta
+println!("{}", s); // "ciao!"
+```
+
+### Le tre regole (imparale a memoria)
+
+1. Ogni valore ha **un solo proprietario**.
+2. Puoi avere **o** tanti borrow immutabili (`&T`) **o** un solo borrow mutabile (`&mut T`).
+3. I riferimenti devono sempre essere **validi** (niente dangling pointer).
+
+```rust
+// ESEMPIO di violazione che il compilatore blocca:
+let mut s = String::from("ciao");
+let r1 = &s; // borrow immutabile ok
+let r2 = &s; // secondo borrow immutabile ok
+// let r3 = &mut s; // ERRORE: non puoi avere &mut mentre esistono &
+// println!("{} {}", r1, r2);
+```
+
+### Perché ti riguarda in Laravel
+
+Gli handler ricevono la request e i servizi **per valore o per riferimento**.
+Quando vedi `next.run(request).await` nei middleware, `request` viene
+*consumata* (move): è così che Axum evita copie e data race con migliaia
+di connessioni concorrenti su pochi thread Tokio.
+
+**Trucco da principiante:** se il compilatore dice
+`borrowed value does not live long enough`, quasi sempre basta un `.clone()`:
+
+```rust
+let nome = String::from("Ada");
+let copia = nome.clone(); // duplico esplicitamente (costa, ma è chiaro)
+println!("{} {}", nome, copia);
+```
+
+Usa `clone()` senza farti problemi all'inizio: il costo vero lo misuri con il profiler, quando l'app esiste.
+
+---
+
+## 1.4 Option: il `None` che non puoi dimenticare
+
+```rust
+// Python:
+//   def trova(id: int) -> User | None: ...
+//   u = trova(1)
+//   print(u.name)  # CRASH se u è None!
+
+// Rust: `Option<T>` ti costringe a gestire entrambi i casi.
+let forse_nome: Option<String> = Some("Ada".into());
+
+match forse_nome {
+    Some(n) => println!("ciao {}", n),
+    None => println!("anonimo"),
+}
+```
+
+### Scorciatoie che userai in Laravel
+
+```rust
+let maybe: Option<String> = None;
+
+// Valore o default (come `or` in Python):
+let nome = maybe.clone().unwrap_or("anonimo".into());
+
+// Trasforma solo se presente (come map su Optional):
+let lunghezza: Option<usize> = maybe.as_ref().map(|s| s.len());
+
+// Filtra, concatena, early-return con `?` dentro funzioni che tornano Option:
+fn prima_lettera(s: Option<String>) -> Option<char> {
+    let testo = s?; // se None, esci subito con None
+    testo.chars().next()
+}
+```
+
+### Dove lo incontri in Laravel
+
+```rust
+pub struct Post {
+    pub title: String, // colonna NOT NULL
+    pub body: Option<String>, // colonna NULLABLE -> Option
+    pub published_at: Option<Timestamp>,
+}
+```
+
+**Mappa mentale:** colonna nullable = `Option<T>`. Campo Pydantic `Optional[...]` = `Option<T>`.
+
+---
+
+## 1.5 Result e l'operatore `?`: gli errori come valori
+
+```rust
+// Python:
+//   try:
+//       x = dividi(1, 0)
+//   except ZeroDivisionError as e:
+//       ...
+
+// Rust: `Result<T, E>` = Ok(valore) | Err(errore). Niente eccezioni nascoste.
+fn dividi(a: f64, b: f64) -> Result<f64, String> {
+    if b == 0.0 {
+        Err("divisione per zero".into())
+    } else {
+        Ok(a / b)
+    }
+}
+
+match dividi(1.0, 2.0) {
+    Ok(x) => println!("risultato: {}", x),
+    Err(e) => println!("errore: {}", e),
+}
+```
+
+### L'operatore `?`: propaga l'errore e vai avanti
+
+```rust
+// Senza `?`: match annidati illeggibili.
+// Con `?`: se è Err, la funzione esce subito con quell'errore.
+async fn esempio() -> laravel::Result<()> {
+    let x = dividi(1.0, 2.0).map_err(|e| laravel::anyhow!(e))?;
+    println!("{}", x);
+    Ok(())
+}
+```
+
+In Laravel quasi ogni handler ritorna `laravel::Result<T>` proprio per
+poter usare `?` su database, validazione, file, HTTP client:
+
+```rust
+pub async fn show(post: Post) -> laravel::Result<Page> {
+    // Se una di queste fallisce, Laravel renderizza l'errore al posto tuo.
+    let autore = post.autore().await?;
+    let commenti = post.commenti().await?;
+    Ok(inertia::render("Posts/Show", props! { post, autore, commenti }))
+}
+```
+
+### `unwrap` / `expect`: solo in test e prototipi
+
+```rust
+let x = dividi(1.0, 2.0).unwrap(); // PANIC se Err. Mai in produzione!
+let y = dividi(1.0, 2.0).expect("b non deve essere zero"); // panic con messaggio
+```
+
+Usali nei test e negli script usa-e-getta. Nel codice dell'app usa `?` o `match`.
+
+---
+
+## 1.6 Struct, enum, impl: le tue "classi" e i tuoi "Pydantic"
+
+### Struct: contenitori di dati tipizzati
+
+```rust
+use serde::{Deserialize, Serialize};
+
+// Come un modello Pydantic, ma validato a compile time:
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct NewPost {
+    title: String, // obbligatorio
+    body: Option<String>, // opzionale (come Optional[str])
+    votes: i64,
+}
+
+// I metodi vivono in `impl`, non dentro la struct:
+impl NewPost {
+    // `&self` = borrow immutabile (il `self` di Python, ma esplicito).
+    fn slug(&self) -> String {
+        self.title.to_lowercase().replace(' ', "-")
+    }
+
+    // `mut self` o `&mut self` per modificare:
+    fn azzera_voti(&mut self) {
+        self.votes = 0;
+    }
+}
+
+let mut p = NewPost { title: "Ciao".into(), body: None, votes: 3 };
+println!("{}", p.slug());
+p.azzera_voti();
+```
+
+### Enum: molto più potenti che in Python
+
+```rust
+// Gli enum Rust possono portare DATI diversi per variante.
+enum Stato {
+    Bozza, // variante semplice
+    Pubblicato { at: String }, // variante struct
+    Errore(String), // variante tupla
+}
+
+fn descrivi(s: Stato) -> String {
+    match s {
+        Stato::Bozza => "bozza".into(),
+        Stato::Pubblicato { at } => format!("pubblicato alle {}", at),
+        Stato::Errore(msg) => format!("errore: {}", msg),
+    }
+}
+```
+
+`Option` e `Result` **sono** enum della libreria standard. Ora sai già usarli.
+
+---
+
+## 1.7 Trait e generics: interfacce e contenitori generici
+
+```rust
+// Un trait è un contratto: "se implementi questi metodi, sai fare X".
+// Analogo a Protocol / ABC in Python.
+trait Saluta {
+    fn saluta(&self) -> String;
+}
+
+impl Saluta for NewPost {
+    fn saluta(&self) -> String {
+        format!("Post: {}", self.title)
+    }
+}
+
+fn annuncia<T: Saluta>(x: &T) {
+    println!("{}", x.saluta());
+}
+```
+
+I generics sono come `Generic[T]` / `TypeVar` in Python, ma controllati dal compilatore:
+
+```rust
+// `Json<T>` funziona per QUALSIASI T serializzabile.
+// Non devi capire come: ti basta sapere che `Json<User>` =
+// "risposta JSON che contiene uno User".
+pub async fn me(user: User) -> Json<User> {
+    Json(user)
+}
+```
+
+In Laravel incontrerai spesso:
+
+- `Json<T>` — risposta JSON,
+- `Valid<T>` — input validato,
+- `BelongsTo<User>`, `HasMany<Post>` — relazioni ORM.
+
+---
+
+## 1.8 async/await e Tokio: sai già tutto (da FastAPI)
+
+```rust
+// Python (FastAPI):
+//   @app.get("/users")
+//   async def index():
+//       users = await db.fetch_all("SELECT ...")
+//       return users
+
+// Rust (Laravel/Axum): identico, con tipi espliciti.
+pub async fn index() -> laravel::Result<Json<Vec<User>>> {
+    let users = User::all().await?; // .await sospende SENZA bloccare il thread
+    Ok(Json(users))
+}
+```
+
+Dietro le quinte c'è **Tokio**, il runtime async: pochi thread OS servono
+migliaia di connessioni perché chi aspetta il DB non blocca nessuno.
+
+Due regole pratiche:
+
+1. Quasi tutto in Laravel è `async`: handler, query, mail, queue, HTTP client.
+2. Se dimentichi `.await`, l'errore dice `expected value, found future`: aggiungi `.await`.
+
+```rust
+// SBAGLIATO (dimenticato await):
+// let users = User::all(); // è una Future, non i dati!
+
+// GIUSTO:
+let users = User::all().await?;
+```
+
+---
+
+## 1.9 Macro e attributi: codice che scrive codice
+
+Le righe con `#[...]` e `!` sono **macro**: generano boilerplate per te.
+
+```rust
+// `derive` genera automaticamente le implementazioni dei trait standard:
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Config {
+    debug: bool,
+}
+
+// Attributi Laravel: model, input, validazione, middleware:
+#[model]
+pub struct Post {
+    pub id: i64,
+    pub title: String,
+}
+
+// Macro con `!`: costruiscono valori o fanno early-return:
+let post = create!(Post { title: "Ciao".into(), .. });
+laravel::abort!(404); // interrompe con errore HTTP 404
+route!(posts::show, &post)?; // genera l'URL della rotta `show`
+```
+
+Non serve saper scrivere macro. Basta **riconoscerle** e copiarne l'uso dai docs.
+
+---
+
+## 1.10 Cargo: pip + venv + build in un solo tool
+
+```bash
+# Cargo.toml  = requirements.txt + pyproject.toml (dipendenze, feature, nome)
+# Cargo.lock  = poetry.lock (versioni esatte, non toccare a mano)
+# target/     = build output (ignorato da git, come __pycache__ ma gigante)
+
+cargo run # compila (debug) ed esegue
+cargo run --release # build ottimizzata per produzione
+cargo test # lancia i test
+cargo check # controllo veloce dei tipi senza produrre il binario
+```
+
+In Laravel Rust userai più spesso il **CLI `laravel`** che chiama Cargo per te:
+
+```bash
+laravel dev # compila + run + queue worker + Vite
+laravel migrate # applica le migrazioni
+laravel route:list # elenca le rotte
+laravel make:migration create_posts_table
+```
+
+---
+
+## 1.11 Il prelude: un solo import per partire
+
+```rust
+// Importa Router, Json, Valid, redirect!, props!, ecc. in un colpo solo.
+use laravel::prelude::*;
+
+// `crate` = il tuo progetto (la libreria si chiama sempre `app`).
+use crate::models::User;
+use crate::http::handlers::posts;
+```
+
+Se vedi `cannot find type X in this scope`, nel 90% dei casi manca un `use`.
+Copia l'import dagli esempi dei docs e vai avanti.
+
+---
+
+
+
+> Nel prossimo capitolo userai tutto questo per creare il tuo primo progetto,
+> configurare il database e avviare l'app con `laravel dev`.
