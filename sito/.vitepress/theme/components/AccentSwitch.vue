@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { withBase } from 'vitepress'
 
 interface Accent {
@@ -9,7 +9,7 @@ interface Accent {
 
 // Tutti i 14 accenti Catppuccin (esadecimale del flavour mocha).
 // `mauve` è il default ed è già incluso nel bundle: gli altri 13
-// vivono in public/accents e vengono caricati alla scelta.
+// vivono in public/accents e vengono caricati solo alla scelta.
 const ACCENTS: Accent[] = [
   { name: 'rosewater', hex: '#f5e0dc' },
   { name: 'flamingo', hex: '#f2cdcd' },
@@ -31,6 +31,11 @@ const STORAGE_KEY = 'lrcc-accent'
 const DEFAULT_ACCENT = 'mauve'
 
 const current = ref<string>(DEFAULT_ACCENT)
+const open = ref(false)
+
+const currentHex = computed(
+  () => ACCENTS.find((a) => a.name === current.value)?.hex ?? ACCENTS[3].hex,
+)
 
 function applyAccent(name: string) {
   current.value = name
@@ -49,6 +54,15 @@ function applyAccent(name: string) {
   document.head.appendChild(link)
 }
 
+function onDocumentClick(event: MouseEvent) {
+  const root = document.querySelector('.accent-picker')
+  if (root && !root.contains(event.target as Node)) open.value = false
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') open.value = false
+}
+
 onMounted(() => {
   let saved: string | null = null
   try {
@@ -59,36 +73,91 @@ onMounted(() => {
   if (saved && saved !== DEFAULT_ACCENT && ACCENTS.some((a) => a.name === saved)) {
     applyAccent(saved)
   }
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onKeydown)
 })
 </script>
 
 <template>
-  <div class="accent-switch" role="group" aria-label="Colore d'accento">
+  <div class="accent-picker">
     <button
-      v-for="a in ACCENTS"
-      :key="a.name"
       type="button"
-      class="accent-dot"
-      :class="{ active: current === a.name }"
-      :style="{ backgroundColor: a.hex }"
-      :title="a.name"
-      :aria-label="`Accento ${a.name}`"
-      @click="applyAccent(a.name)"
-    />
+      class="accent-button"
+      :class="{ open }"
+      :style="{ backgroundColor: currentHex }"
+      :aria-label="`Colore d'accento: ${current}. Cambia accento`"
+      :aria-expanded="open"
+      aria-haspopup="menu"
+      @click="open = !open"
+    >
+      <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+        <path
+          fill="none"
+          stroke="rgba(17, 17, 27, 0.75)"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m6 9 6 6 6-6"
+        />
+      </svg>
+    </button>
+
+    <Transition name="accent-menu">
+      <div v-if="open" class="accent-menu" role="menu" aria-label="Scegli l'accento">
+        <button
+          v-for="a in ACCENTS"
+          :key="a.name"
+          type="button"
+          role="menuitemradio"
+          :aria-checked="current === a.name"
+          class="accent-item"
+          :class="{ active: current === a.name }"
+          @click="applyAccent(a.name), (open = false)"
+        >
+          <span class="dot" :style="{ backgroundColor: a.hex }" aria-hidden="true" />
+          <span class="label">{{ a.name }}</span>
+          <svg
+            v-if="current === a.name"
+            class="check"
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            aria-hidden="true"
+          >
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M20 6 9 17l-5-5"
+            />
+          </svg>
+        </button>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
-.accent-switch {
+.accent-picker {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 5px;
   margin: 0 2px;
 }
 
-.accent-dot {
-  width: 12px;
-  height: 12px;
+.accent-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border-radius: 50%;
   border: 1px solid var(--vp-c-divider);
@@ -96,12 +165,75 @@ onMounted(() => {
   transition: transform 0.15s ease;
 }
 
-.accent-dot:hover {
-  transform: scale(1.25);
+.accent-button:hover {
+  transform: scale(1.12);
 }
 
-.accent-dot.active {
+.accent-button.open {
   outline: 2px solid var(--vp-c-text-1);
   outline-offset: 2px;
+}
+
+.accent-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 180px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  box-shadow: var(--vp-shadow-3);
+  z-index: 40;
+}
+
+.accent-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.accent-item:hover {
+  background: var(--vp-c-default-soft);
+}
+
+.accent-item .label {
+  text-transform: capitalize;
+}
+
+.accent-item .dot {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--vp-c-divider);
+}
+
+.accent-item .check {
+  margin-left: auto;
+  color: var(--vp-c-brand-1);
+}
+
+.accent-menu-enter-active,
+.accent-menu-leave-active {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.accent-menu-enter-from,
+.accent-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 </style>
