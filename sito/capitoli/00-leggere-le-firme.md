@@ -198,6 +198,45 @@ pub async fn health() -> Json<Health> {
 }
 ```
 
+### Come leggere `Health` e `&'static str`
+
+`Health` è una `struct`, un tipo di dato composto da campi con nomi e tipi espliciti. Nel nostro esempio contiene `status` e `version`.
+
+- `#[derive(Serialize)]` genera il codice necessario affinché Serde possa serializzare la struct, per esempio in JSON.
+- `pub struct Health` rende il tipo accessibile anche al di fuori del modulo in cui è dichiarato, se il percorso del modulo lo consente.
+- `pub status: &'static str` dichiara un campo pubblico chiamato `status`. Dopo i due punti trovi il tipo del campo.
+
+Il tipo `&'static str` contiene tre elementi:
+
+- `&` indica un riferimento. Il campo può leggere il testo senza possedere o copiare i suoi caratteri.
+- `'static` è una lifetime, ossia un'indicazione sulla durata di validità del riferimento. In questo caso il testo referenziato può rimanere valido per tutta l'esecuzione del programma.
+- `str` rappresenta una sequenza di testo UTF-8. Normalmente lo incontri attraverso un riferimento `&str`.
+
+Le stringhe letterali scritte tra virgolette, come `"ok"` e `"1.0.0"`, sono disponibili per l'intera esecuzione. Per questo possono essere assegnate a campi di tipo `&'static str`.
+
+```rust
+let stato: &'static str = "ok";
+```
+
+Questo non significa che la variabile `stato` o la struct `Health` debbano esistere per tutta la vita del programma: è il testo a cui il riferimento punta che rimane valido.
+
+Se invece il valore arriva da una query, da un form o viene costruito durante l'esecuzione, un campo `String` permette alla struct di possedere il proprio testo:
+
+```rust
+#[derive(Serialize)]
+pub struct HealthDynamic {
+    pub status: String,
+    pub version: String,
+}
+
+let health = HealthDynamic {
+    status: String::from("ok"),
+    version: format!("{}.{}", 1, 0),
+};
+```
+
+`Health { status: "ok", version: "1.0.0" }` crea un'istanza della struct assegnando i valori ai campi. La successiva chiamata `Json(...)` avvolge quell'istanza nella risposta HTTP JSON.
+
 E con la lista di utenti:
 
 ```rust

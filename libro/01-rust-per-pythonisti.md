@@ -142,6 +142,44 @@ println!("{} {}", nome, copia);
 
 Clonare una `String` copia i suoi dati. Se una funzione deve soltanto leggerli, preferisci un riferimento come `&str`.
 
+### Stringhe e lifetime
+
+In Rust esistono due forme comuni di stringa: `String` possiede il testo, mentre `&str` è un riferimento a testo già esistente. Entrambe rappresentano testo UTF-8.
+
+```rust
+let nome: String = String::from("Ada");
+let riferimento: &str = nome.as_str();
+println!("{}", riferimento);
+```
+
+Il riferimento a `nome` può essere utilizzato soltanto finché il testo posseduto da `nome` è valido. Una *lifetime* descrive questo vincolo al compilatore. Spesso Rust la deduce automaticamente e basta scrivere `&str`.
+
+Una stringa letterale ha invece tipo `&'static str`, perché il testo è disponibile per tutta la durata del programma:
+
+```rust
+fn stato() -> &'static str {
+    "ok"
+}
+```
+
+Non puoi restituire un riferimento a una stringa locale appena creata: la `String` verrebbe distrutta uscendo dalla funzione. Se il testo deve sopravvivere alla funzione che lo costruisce, puoi restituire direttamente la `String`, trasferendone la proprietà al chiamante.
+
+```rust
+fn saluto(nome: &str) -> String {
+    format!("Ciao, {}!", nome)
+}
+```
+
+Talvolta vedrai lifetime esplicite come `'a`:
+
+```rust
+fn testo<'a>(valore: &'a str) -> &'a str {
+    valore
+}
+```
+
+Qui il riferimento restituito dipende dalla validità di quello ricevuto. L'annotazione `'a` non allunga la durata del dato: rende esplicita la relazione tra i riferimenti. Per i modelli ORM e i dati in ingresso, `String` è spesso la scelta più semplice, perché i valori appartengono alla struct e non dipendono da riferimenti esterni.
+
 ---
 
 ## 1.4 Option: il `None` che non puoi dimenticare
