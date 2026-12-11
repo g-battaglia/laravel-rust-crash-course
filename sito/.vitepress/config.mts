@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   title: 'Laravel Rust Crash Course',
   description:
-    'Guida italiana a Laravel Rust per chi sviluppa in Python.',
+    'Guida italiana a Laravel Rust: sintassi, applicazioni web, database e produzione.',
   lang: 'it-IT',
 
   // Sottopercorso delle GitHub Pages di progetto.
@@ -35,7 +35,7 @@ export default defineConfig({
             text: 'Fondamenta',
             items: [
               { text: 'Leggere le firme dei tipi', link: '00-leggere-le-firme' },
-              { text: 'Rust per chi conosce Python', link: '01-rust-per-pythonisti' },
+              { text: 'Rust essenziale', link: '01-rust-per-pythonisti' },
               { text: 'Installazione e primo progetto', link: '02-installazione-primo-progetto' },
             ],
           },

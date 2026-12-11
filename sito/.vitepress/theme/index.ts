@@ -8,12 +8,12 @@ import DefaultTheme from 'vitepress/theme'
 import './catppuccin-mocha-mauve.css'
 import './book.css'
 import AccentSwitch from './components/AccentSwitch.vue'
-import BookIndex from './components/BookIndex.vue'
+import HomeIntro from './components/HomeIntro.vue'
 
 export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
-    app.component('BookIndex', BookIndex)
+    app.component('HomeIntro', HomeIntro)
   },
   Layout() {
     return h(DefaultTheme.Layout, null, {

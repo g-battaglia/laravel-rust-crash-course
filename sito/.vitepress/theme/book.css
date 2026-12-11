@@ -9,13 +9,11 @@
 }
 
 .VPNavBar.home .wrapper,
-.VPHome .VPHero,
 .VPHome .VPHomeContent {
   padding-inline: var(--book-gutter);
 }
 
-.VPNavBar.home .container,
-.VPHome .VPHero .container {
+.VPNavBar.home .container {
   max-width: var(--book-width);
 }
 
@@ -43,30 +41,22 @@
 }
 .VPNavBar.home .content-body > .search { margin-inline-end: auto; }
 
-.VPHome .VPHero {
-  padding-block: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + clamp(2.5rem, 5vw, 4.5rem)) 2.75rem;
+/* L'introduzione della home è gestita da HomeIntro.vue. */
+.VPHome .VPHomeContent { padding-bottom: 2rem; }
+.framework-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  column-gap: 3rem;
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 2rem;
 }
-
-.VPHome .VPHero .main { width: 100%; min-width: 0; }
-.VPHome .VPHero .text {
-  max-width: none;
-  font-size: clamp(2rem, 4.2vw, 3.125rem);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  font-weight: 650;
-  text-wrap: balance;
+.VPHome .framework-intro h2 { grid-row: span 2; margin: 0; padding: 0; border: 0; }
+.VPHome .framework-intro p { margin: 0; color: var(--vp-c-text-2); font-size: .9375rem; line-height: 1.7; }
+.VPHome .framework-intro p + p { margin-top: .9rem; }
+@media (max-width: 57rem) {
+  .framework-intro { display: block; }
+  .VPHome .framework-intro h2 { margin-bottom: 1rem; }
 }
-
-.VPHome .VPHero .tagline {
-  font-size: 1.125rem;
-  font-weight: 400;
-  line-height: 1.6;
-  max-width: 42rem;
-  padding-top: .875rem;
-}
-
-.VPHome .VPHero .actions { padding-top: 1.5rem; }
-.VPHome .VPHero .VPButton { border-radius: 7px; font-weight: 600; }
 
 /* Il selettore Aspetto riunisce modalità chiaro/scuro e accento. */
 .VPNavBar .appearance,
