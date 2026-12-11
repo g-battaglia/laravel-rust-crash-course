@@ -7,6 +7,16 @@
 [![Lingua](https://img.shields.io/badge/lingua-italiano-green)](./libro/)
 [![Licenza](https://img.shields.io/badge/licenza-CC--BY--4.0-blue)](./LICENSE)
 
+## Leggilo online
+
+Il libro è pubblicato anche come sito statico (VitePress): **https://g-battaglia.github.io/laravel-rust-crash-course/**
+
+```bash
+cd sito && npm install && npm run sync && npm run docs:dev  # anteprima locale
+```
+
+I capitoli del sito sono sincronizzati da `libro/` con `npm run sync`. Il deploy su GitHub Pages è automatico a ogni push su `main` (workflow `.github/workflows/deploy.yml`).
+
 ## Perché questo libro
 
 Laravel Rust (0.x, beta) condensa routing, ORM, code, auth, mail e testing in un unico framework tipizzato sopra Axum e Tokio. La documentazione ufficiale è completa ma solo in inglese e pensata per chi Rust lo conosce già.
