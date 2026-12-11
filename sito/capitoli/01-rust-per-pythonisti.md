@@ -349,35 +349,79 @@ In Laravel incontrerai spesso:
 
 ## 1.8 async/await e Tokio
 
-```rust
-// Python (FastAPI):
-//   @app.get("/users")
-//   async def index():
-//       users = await db.fetch_all("SELECT ...")
-//       return users
+Le operazioni asincrone sono particolarmente utili in un server web: buona parte del tempo di una richiesta può trascorrere aspettando una risposta dal database, da un servizio HTTP o dal filesystem. Un server non ha bisogno di dedicare un thread inattivo a ogni attesa.
 
-// Rust (Laravel): stessa operazione, con tipi ed errori espliciti.
+### Il ruolo di Tokio
+
+Tokio è il runtime asincrono utilizzato da Laravel Rust. Gestisce le `Future`, gli eventi di I/O, i timer e l'esecuzione dei task. Una `Future` implementa il trait `Future` della libreria standard: ha un tipo di risultato chiamato `Output` e può indicare al runtime se il risultato è pronto (`Ready`) oppure ancora in attesa (`Pending`).
+
+Quando un handler raggiunge `.await`, la relativa `Future` viene fatta avanzare. Se il risultato è pronto, l'handler continua. Altrimenti, può essere sospeso e ripreso quando l'operazione segnala che è possibile proseguire. Il runtime può quindi dedicare il thread ad altri task durante l'attesa. Questa è una forma di concorrenza: più richieste possono essere in corso nello stesso momento, anche quando non vengono tutte eseguite in parallelo.
+
+```rust
 pub async fn index() -> laravel::Result<Json<Vec<User>>> {
-    let users = User::all().await?; // .await sospende SENZA bloccare il thread
+    let users = User::all().await?;
     Ok(Json(users))
 }
 ```
 
-Dietro le quinte c'è **Tokio**, il runtime async: pochi thread OS servono
-migliaia di connessioni perché chi aspetta il DB non blocca nessuno.
+`async fn` permette di usare `.await` nel corpo della funzione; la firma dichiara il tipo del risultato finale. Laravel si occupa di eseguire l'handler sul runtime. Non devi creare o avviare Tokio dentro la funzione `index`.
 
-Due regole pratiche:
+### `.await` non rende asincrona una funzione bloccante
 
-1. Quasi tutto in Laravel è `async`: handler, query, mail, queue, HTTP client.
-2. Se dimentichi `.await`, l'errore dice `expected value, found future`: aggiungi `.await`.
+Confronta queste due funzioni. Entrambe restituiscono soltanto dopo circa un secondo, ma si comportano diversamente durante l'attesa:
 
 ```rust
-// SBAGLIATO (dimenticato await):
-// let users = User::all(); // è una Future, non i dati!
+use std::time::Duration;
 
-// GIUSTO:
-let users = User::all().await?;
+async fn attesa_bloccante() {
+    std::thread::sleep(Duration::from_secs(1));
+}
+
+async fn attesa_asincrona() {
+    tokio::time::sleep(Duration::from_secs(1)).await;
+}
 ```
+
+La prima funzione blocca il thread del runtime mentre dorme, nonostante sia dichiarata `async`. Nella seconda, il timer di Tokio permette al task di sospendersi e lascia al runtime la possibilità di eseguire altre richieste. La parola `async`, da sola, non trasforma le operazioni bloccanti in operazioni asincrone. Per lavorare con database e servizi remoti, usa le API asincrone offerte dal framework. Eventuali operazioni bloccanti di lunga durata vanno isolate, per esempio mediante `tokio::task::spawn_blocking` quando appropriato.
+
+### Sequenza e concorrenza nella stessa funzione
+
+Due `.await` consecutivi attendono i risultati in ordine. Nell'esempio seguente (eseguito dentro un runtime Tokio), i due timer durano complessivamente circa due secondi:
+
+```rust
+use std::time::Duration;
+use tokio::time::sleep;
+
+async fn in_sequenza() {
+    sleep(Duration::from_secs(1)).await;
+    sleep(Duration::from_secs(1)).await;
+}
+```
+
+Quando le operazioni sono indipendenti, `tokio::join!` può farle avanzare in concorrenza:
+
+```rust
+async fn insieme() {
+    tokio::join!(
+        sleep(Duration::from_secs(1)),
+        sleep(Duration::from_secs(1)),
+    );
+}
+```
+
+Questa attesa dura circa un secondo, perché i due timer procedono insieme. La macro attende il completamento di entrambi; non è necessario aggiungere un altro `.await` alla fine di `join!`. Non implica necessariamente l'esecuzione su due thread distinti. Se la seconda query dipende dal valore della prima, invece, le due operazioni devono rimanere in sequenza.
+
+### Riconoscere gli errori di compilazione
+
+| Espressione | Tipo del valore | Significato |
+|---|---|---|
+| `User::all()` | `Future` | Operazione asincrona da completare |
+| `User::all().await` | `Result` | Risultato disponibile, successo o errore |
+| `User::all().await?` | `Vec<User>` se riesce | Dati disponibili oppure uscita anticipata con errore |
+
+Se provi a usare una `Future` come se fosse la lista degli utenti, il compilatore segnala un tipo incompatibile. Se dimentichi soltanto `?`, il risultato rimane racchiuso in un `Result`. Il compilatore controlla anche che `.await` compaia in un contesto asincrono: una normale `fn` non può attendere una `Future` con quella sintassi.
+
+In sintesi, `async` dichiara una funzione asincrona, `.await` attende la sua operazione (e ne ottiene il risultato), mentre `?` gestisce la propagazione di un eventuale errore. Sono tre costrutti del linguaggio con responsabilità distinte.
 
 ---
 

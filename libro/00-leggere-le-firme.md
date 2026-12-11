@@ -17,6 +17,8 @@ pub async fn index() -> laravel::Result<Json<Vec<User>>> {
 }
 ```
 
+Nel corpo della funzione, `User::all()` rappresenta una lettura asincrona dal database. Il suffisso `.await` attende che la lettura termini; il successivo `?` controlla se è riuscita. Sono due operazioni distinte. Se il database tarda a rispondere, l'handler può essere sospeso mentre il runtime gestisce altre richieste.
+
 Il suo equivalente FastAPI sarebbe:
 
 ```python
@@ -159,7 +161,9 @@ let users: Vec<User> = User::all().await?;
 
 - `Vec` = vettore ridimensionabile, simile a una `list` di Python ma con elementi dello stesso tipo.
 - `Vec<User>` = `list[User]`.
-- `User::all().await` restituisce un `Result`; `?` estrae il `Vec<User>` in caso di successo o propaga l'errore.
+- `User::all()` restituisce una `Future`, cioè un valore che rappresenta una lettura asincrona non ancora completata.
+- `.await` attende il completamento della lettura e produce un `Result`, nel quale Laravel rappresenta il successo della query o un errore.
+- `?` estrae il `Vec<User>` dal caso `Ok`, oppure interrompe la funzione corrente restituendo l'errore. L'operatore è approfondito nella sezione 6.
 
 ---
 
@@ -256,9 +260,8 @@ async def index() -> Ok[list[User]] | Err[AppError]: ...
 
 ```rust
 pub async fn index() -> laravel::Result<Json<Vec<User>>> {
-    // User::all() ritorna Result<Vec<User>, _>.
-    // `?` significa: "se è Err, esci SUBITO con quell'errore;
-    //                 se è Ok, scarta e dammi il valore dentro".
+    // User::all().await produce un Result con la lista o l'errore.
+    // `?` estrae il valore in caso di Ok; in caso di Err propaga l'errore.
     let users: Vec<User> = User::all().await?;
     //                                          ^
     //                        in Python: users = await User.all()
@@ -294,7 +297,7 @@ pub async fn index() -> laravel::Result<Json<Vec<User>>> {
 
 ---
 
-## 7. `async fn` e tipo di ritorno
+## 7. `async fn`, `Future` e `.await`
 
 ```python
 # Python
@@ -320,12 +323,71 @@ Senza parametri e senza `Result` (caso più semplice possibile):
 pub async fn health() -> Json<Health> // risposta JSON, senza Result esplicito
 ```
 
-Con parametri (estrattori, vedi Capitolo 05):
+Con parametri (estrattori, vedi capitolo sugli handler):
 
 ```rust
-// "dammi lo User indicato nella rotta e ti rendo una pagina; posso fallire"
+// Il modello arriva dalla rotta; l'handler produce una pagina o un errore.
 pub async fn show(user: User) -> laravel::Result<Page>
 ```
+
+### Cosa restituisce una funzione `async`?
+
+Una funzione ordinaria viene eseguita quando la chiami e restituisce il suo valore. Una funzione dichiarata con `async fn` funziona diversamente: la chiamata costruisce una `Future`, un valore che rappresenta un calcolo da portare a termine. Il tipo scritto dopo `->` indica il risultato finale della `Future`, una volta completata.
+
+```rust
+fn numero() -> i32 {
+    42
+}
+
+async fn numero_async() -> i32 {
+    42
+}
+
+async fn esempio() {
+    let valore = numero();            // i32: 42
+    let operazione = numero_async();  // Future, non i32
+    let risultato = operazione.await; // i32: 42
+}
+```
+
+Il corpo di `numero_async` non viene eseguito semplicemente chiamando `numero_async()`: la `Future` deve essere eseguita, per esempio quando una funzione asincrona la attende. Nel caso di Laravel è il runtime Tokio a eseguire la `Future` dell'handler. Non occorre creare un runtime separato in ogni rotta.
+
+### Cosa significa aspettare senza bloccare?
+
+Immagina un handler che invia una query al database. Il processo non conosce ancora il risultato; la risposta potrebbe arrivare fra 100 millisecondi. Con una chiamata bloccante, il thread rimarrebbe occupato ad aspettare. Con un'operazione di I/O asincrona, `.await` permette invece di sospendere l'handler se il risultato non è pronto.
+
+Durante quella sospensione, Tokio può far avanzare altre richieste. Quando il database restituisce i dati, l'handler viene ripreso e prosegue dalla riga successiva. Se il risultato è già disponibile, `.await` prosegue senza sospendere nulla.
+
+```text
+Tempo --------------------------------------------------->
+
+Richiesta A: invia query | attende il DB     | riprende
+Richiesta B:             | elabora risposta |
+```
+
+Dal punto di vista della richiesta A, le istruzioni restano in sequenza: il codice dopo `.await` non viene eseguito finché la query non è terminata. La concorrenza riguarda il lavoro che il runtime può svolgere nel frattempo. Non viene necessariamente creato un nuovo thread per ogni `await`.
+
+### Leggere `.await?` da sinistra a destra
+
+In Rust `.await` è un operatore postfix: si scrive dopo la `Future`, senza parentesi. In Python `await` precede l'espressione. Per capire il suffisso `?`, conviene dividere la riga del nostro handler in tre passaggi:
+
+```rust
+let operazione = User::all();
+let risultato = operazione.await;
+let users: Vec<User> = risultato?;
+```
+
+- `operazione` è la `Future` della lettura.
+- `risultato` è il `Result` prodotto dopo il completamento della lettura.
+- `users` è la lista estratta dal `Result` se la lettura ha avuto successo.
+
+La terza riga termina la funzione corrente se il risultato è `Err`. Il `?` può anche convertire l'errore nel tipo previsto dal risultato della funzione. Separando i tre passaggi si vede che `.await` e `?` non sono un unico operatore. Di solito si scrivono insieme perché il codice non deve conservare la `Future` o il `Result` in variabili intermedie:
+
+```rust
+let users: Vec<User> = User::all().await?;
+```
+
+Non tutte le funzioni asincrone restituiscono un `Result`. Nell'esempio `numero_async()` basta scrivere `numero_async().await`, perché il risultato finale è un `i32` e non contiene un caso di errore.
 
 ---
 
@@ -346,9 +408,9 @@ pub async fn index() -> laravel::Result<Json<Vec<User>>> {
 //|   +------------------------------------------------- è asincrono (gira su Tokio)
 //+----------------------------------------------------- visibile agli altri moduli
 
-    // User::all() -> Future che risolve in Result<Vec<User>, AppError>.
-    // .await  = "aspetta senza bloccare il thread" (come await in Python).
-    // ?       = "se errore, ritorna subito l'errore al chiamante".
+    // User::all() produce una Future.
+    // .await attende il Result della query.
+    // ? estrae la lista oppure restituisce l'errore.
     let users: Vec<User> = User::all().await?;
 
     // Avvolgo due volte, dall'interno all'esterno:
@@ -427,7 +489,7 @@ pub async fn index() -> laravel::Result<Json<Vec<User>>> {
 }
 
 // ERRORE 3: dimentichi .await
-let users = User::all()?; // ERRORE: expected value, found future
+let users = User::all()?; // ERRORE: ? applicato a una Future, non a Result
 // FIX: User::all().await?
 
 // ERRORE 4: dimentichi ? e provi a usare il Result come se fosse il valore
