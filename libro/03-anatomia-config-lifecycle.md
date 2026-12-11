@@ -221,11 +221,30 @@ def mie_rotte(routing, _extra=None):
 })
 ```
 
-**Terzo pezzo: il trattino basso.** `_` significa "questo parametro esiste ma
-lo ignoro di proposito". Senza di lui il compilatore protesterebbe per un
-parametro inutilizzato; con lui dichiari l'intenzione. Lo ritroverai ovunque:
-argomenti ignorati, valori scartati con `let _ = ...`, secondi elementi di
-coppie che non servono.
+**Terzo pezzo: il trattino basso.** Il framework chiama la tua closure con DUE
+argomenti, quindi devi dichiararne due: con uno solo non compila, perché il
+numero non torna. `_` occupa il secondo posto e dice "esiste ma lo ignoro di
+proposito", senza far scattare l'avviso di parametro inutilizzato. Lo ritroverai
+ovunque: valori scartati con `let _ = ...`, secondi elementi di coppie che non
+servono.
+
+Quel secondo valore non è riempitivo: è la configurazione dell'app (le
+impostazioni lette da `.env` e `src/config/`). Finché registri le rotte sempre
+uguali, `_` basta. Il giorno in cui la registrazione dipende dall'ambiente, dai
+un nome al parametro e usalo:
+
+```rust
+.with_routing(|routing, config| {
+    routing.web(routes::web::routes).api(routes::api::routes);
+    if config.app.debug {
+        routing.routes(routes::debug::routes); // rotte di debug solo in locale
+    }
+})
+```
+
+Lo stesso schema vale per gli altri `with_*`: anche `.with_middleware` riceve
+la configurazione come secondo argomento, per attivare middleware solo in certi
+ambienti con un semplice `if`.
 
 **Quarto pezzo: la funzione passata senza parentesi.** `routes::web::routes`
 è scritta senza `()` perché non la stiamo chiamando: stiamo consegnando la
