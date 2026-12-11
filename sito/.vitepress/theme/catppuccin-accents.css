@@ -1,0 +1,185 @@
+/* Accent overrides derived from the vendored Catppuccin VitePress CSS.
+   Only the four accent-specific variables differ between the upstream files.
+   See VENDORED.md for provenance. Loaded with the base stylesheet before paint. */
+
+:root[data-ctp-accent="blue"] {
+  --vp-c-brand-1: #1e66f5;
+  --vp-c-brand-2: rgb(11, 87, 239);
+  --vp-c-brand-3: #1e66f5;
+  --vp-badge-tip-bg: hsla(220, 91%, 54%, 0.20);
+}
+
+:root.dark[data-ctp-accent="blue"] {
+  --vp-c-brand-1: #89b4fa;
+  --vp-c-brand-2: rgb(113, 165, 249);
+  --vp-c-brand-3: #89b4fa;
+  --vp-badge-tip-bg: hsla(217, 92%, 76%, 0.20);
+}
+
+:root[data-ctp-accent="flamingo"] {
+  --vp-c-brand-1: #dd7878;
+  --vp-c-brand-2: rgb(216, 100, 100);
+  --vp-c-brand-3: #dd7878;
+  --vp-badge-tip-bg: hsla(0, 60%, 67%, 0.20);
+}
+
+:root.dark[data-ctp-accent="flamingo"] {
+  --vp-c-brand-1: #f2cdcd;
+  --vp-c-brand-2: rgb(237, 185, 185);
+  --vp-c-brand-3: #f2cdcd;
+  --vp-badge-tip-bg: hsla(0, 59%, 88%, 0.20);
+}
+
+:root[data-ctp-accent="green"] {
+  --vp-c-brand-1: #40a02b;
+  --vp-c-brand-2: rgb(57, 140, 38);
+  --vp-c-brand-3: #40a02b;
+  --vp-badge-tip-bg: hsla(109, 58%, 40%, 0.20);
+}
+
+:root.dark[data-ctp-accent="green"] {
+  --vp-c-brand-1: #a6e3a1;
+  --vp-c-brand-2: rgb(148, 221, 141);
+  --vp-c-brand-3: #a6e3a1;
+  --vp-badge-tip-bg: hsla(115, 54%, 76%, 0.20);
+}
+
+:root[data-ctp-accent="lavender"] {
+  --vp-c-brand-1: #7287fd;
+  --vp-c-brand-2: rgb(89, 114, 253);
+  --vp-c-brand-3: #7287fd;
+  --vp-badge-tip-bg: hsla(231, 97%, 72%, 0.20);
+}
+
+:root.dark[data-ctp-accent="lavender"] {
+  --vp-c-brand-1: #b4befe;
+  --vp-c-brand-2: rgb(154, 168, 254);
+  --vp-c-brand-3: #b4befe;
+  --vp-badge-tip-bg: hsla(232, 97%, 85%, 0.20);
+}
+
+:root[data-ctp-accent="maroon"] {
+  --vp-c-brand-1: #e64553;
+  --vp-c-brand-2: rgb(227, 47, 62);
+  --vp-c-brand-3: #e64553;
+  --vp-badge-tip-bg: hsla(355, 76%, 59%, 0.20);
+}
+
+:root.dark[data-ctp-accent="maroon"] {
+  --vp-c-brand-1: #eba0ac;
+  --vp-c-brand-2: rgb(231, 139, 155);
+  --vp-c-brand-3: #eba0ac;
+  --vp-badge-tip-bg: hsla(350, 65%, 78%, 0.20);
+}
+
+:root[data-ctp-accent="peach"] {
+  --vp-c-brand-1: #fe640b;
+  --vp-c-brand-2: rgb(239, 88, 1);
+  --vp-c-brand-3: #fe640b;
+  --vp-badge-tip-bg: hsla(22, 99%, 52%, 0.20);
+}
+
+:root.dark[data-ctp-accent="peach"] {
+  --vp-c-brand-1: #fab387;
+  --vp-c-brand-2: rgb(249, 164, 111);
+  --vp-c-brand-3: #fab387;
+  --vp-badge-tip-bg: hsla(23, 92%, 76%, 0.20);
+}
+
+:root[data-ctp-accent="pink"] {
+  --vp-c-brand-1: #ea76cb;
+  --vp-c-brand-2: rgb(230, 96, 194);
+  --vp-c-brand-3: #ea76cb;
+  --vp-badge-tip-bg: hsla(316, 73%, 69%, 0.20);
+}
+
+:root.dark[data-ctp-accent="pink"] {
+  --vp-c-brand-1: #f5c2e7;
+  --vp-c-brand-2: rgb(241, 173, 223);
+  --vp-c-brand-3: #f5c2e7;
+  --vp-badge-tip-bg: hsla(316, 72%, 86%, 0.20);
+}
+
+:root[data-ctp-accent="red"] {
+  --vp-c-brand-1: #d20f39;
+  --vp-c-brand-2: rgb(187, 13, 51);
+  --vp-c-brand-3: #d20f39;
+  --vp-badge-tip-bg: hsla(347, 87%, 44%, 0.20);
+}
+
+:root.dark[data-ctp-accent="red"] {
+  --vp-c-brand-1: #f38ba8;
+  --vp-c-brand-2: rgb(241, 115, 151);
+  --vp-c-brand-3: #f38ba8;
+  --vp-badge-tip-bg: hsla(343, 81%, 75%, 0.20);
+}
+
+:root[data-ctp-accent="rosewater"] {
+  --vp-c-brand-1: #dc8a78;
+  --vp-c-brand-2: rgb(215, 120, 99);
+  --vp-c-brand-3: #dc8a78;
+  --vp-badge-tip-bg: hsla(11, 59%, 67%, 0.20);
+}
+
+:root.dark[data-ctp-accent="rosewater"] {
+  --vp-c-brand-1: #f5e0dc;
+  --vp-c-brand-2: rgb(239, 207, 201);
+  --vp-c-brand-3: #f5e0dc;
+  --vp-badge-tip-bg: hsla(10, 56%, 91%, 0.20);
+}
+
+:root[data-ctp-accent="sapphire"] {
+  --vp-c-brand-1: #209fb5;
+  --vp-c-brand-2: rgb(28, 140, 160);
+  --vp-c-brand-3: #209fb5;
+  --vp-badge-tip-bg: hsla(189, 70%, 42%, 0.20);
+}
+
+:root.dark[data-ctp-accent="sapphire"] {
+  --vp-c-brand-1: #74c7ec;
+  --vp-c-brand-2: rgb(93, 189, 233);
+  --vp-c-brand-3: #74c7ec;
+  --vp-badge-tip-bg: hsla(199, 76%, 69%, 0.20);
+}
+
+:root[data-ctp-accent="sky"] {
+  --vp-c-brand-1: #04a5e5;
+  --vp-c-brand-2: rgb(4, 147, 204);
+  --vp-c-brand-3: #04a5e5;
+  --vp-badge-tip-bg: hsla(197, 96%, 46%, 0.20);
+}
+
+:root.dark[data-ctp-accent="sky"] {
+  --vp-c-brand-1: #89dceb;
+  --vp-c-brand-2: rgb(115, 214, 231);
+  --vp-c-brand-3: #89dceb;
+  --vp-badge-tip-bg: hsla(189, 71%, 73%, 0.20);
+}
+
+:root[data-ctp-accent="teal"] {
+  --vp-c-brand-1: #179299;
+  --vp-c-brand-2: rgb(20, 125, 130);
+  --vp-c-brand-3: #179299;
+  --vp-badge-tip-bg: hsla(183, 74%, 35%, 0.20);
+}
+
+:root.dark[data-ctp-accent="teal"] {
+  --vp-c-brand-1: #94e2d5;
+  --vp-c-brand-2: rgb(128, 220, 205);
+  --vp-c-brand-3: #94e2d5;
+  --vp-badge-tip-bg: hsla(170, 57%, 73%, 0.20);
+}
+
+:root[data-ctp-accent="yellow"] {
+  --vp-c-brand-1: #df8e1d;
+  --vp-c-brand-2: rgb(200, 127, 26);
+  --vp-c-brand-3: #df8e1d;
+  --vp-badge-tip-bg: hsla(35, 77%, 49%, 0.20);
+}
+
+:root.dark[data-ctp-accent="yellow"] {
+  --vp-c-brand-1: #f9e2af;
+  --vp-c-brand-2: rgb(247, 217, 151);
+  --vp-c-brand-3: #f9e2af;
+  --vp-badge-tip-bg: hsla(41, 86%, 83%, 0.20);
+}

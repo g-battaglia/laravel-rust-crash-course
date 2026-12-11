@@ -253,6 +253,3 @@ Una nota sul remember me: comodità contro superficie d'attacco. Offrilo come
 scelta esplicita con casella da spuntare, mai come default silenzioso, e con
 durata dichiarata nelle impostazioni. Sui dispositivi condivisi l'utente deve
 poter chiudere tutto da remoto, e deve trovare il pulsante senza cercarlo.
-
-> Il capitolo successivo mostra cosa vede l'utente: pagine Inertia, viste
-> classiche e tutti i messaggi che escono dall'app (mail, notifiche, file).

@@ -10,7 +10,6 @@ extra: per cambiare accento di default, scarica un altro file dalla stessa carte
 
 ## Cambio accento dall'interfaccia
 
-Gli altri 13 accenti mocha stanno in `sito/public/accents/` (copiati dallo
-stesso repo) e vengono serviti così come sono. Il componente
-`theme/components/AccentSwitch.vue`, montato nello slot `nav-bar-content-after`,
-apre un pannello con la modalità chiaro/scuro e i 14 accenti. La scelta dell'accento viene salvata in `localStorage` e caricata come `<link>` solo se diversa da mauve, che resta nel bundle come stile di base.
+Gli altri 13 accenti mocha sono conservati in `sito/public/accents/` come sorgenti vendorizzate. I loro quattro valori specifici (brand 1–3 e sfondo dei badge), nelle varianti Latte e Mocha, sono raccolti in `theme/catppuccin-accents.css` e inclusi nella CSS iniziale.
+
+`theme/accents.ts` definisce le scelte valide e lo script eseguito nell'`head` che legge `localStorage` prima del primo rendering. Il componente `theme/components/AccentSwitch.vue` cambia il solo attributo `data-ctp-accent` di `<html>`. Nessuna richiesta CSS aggiuntiva, né applicazione tardiva al mount.

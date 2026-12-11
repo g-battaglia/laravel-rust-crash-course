@@ -439,11 +439,3 @@ let users = User::all().await; // users è Result<Vec<User>, _>, NON Vec<User>!
 Trucco universale: **leggi l'errore del compilatore da destra verso sinistra**.
 Ti dice quasi sempre `expected X, found Y`: la differenza tra X e Y è
 esattamente l'avvolgimento che ti manca (`Ok`, `Json`, `.await`, `?`).
-
----
-
-
-
-> Ora rileggi il Capitolo 01 con occhi nuovi: ogni `Result`, `Json`, `Vec` e
-> `Option` che incontri è una di queste quattro idee. Il resto del libro le
-> userà senza più spiegarle.

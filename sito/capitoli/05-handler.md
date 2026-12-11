@@ -281,8 +281,3 @@ Il vantaggio emerge nei test: `Catalogo::pubblica` si prova senza montare
 richieste HTTP, con casi limite chiamati per nome. Gli handler restano
 sottili e quasi identici tra loro, il dominio accumula le regole dove si
 possono trovare e riusare.
-
-
-
-> Il capitolo successivo scende nel dettaglio di ciò che entra ed esce dagli
-> handler: richieste, regole di validazione, risposte JSON e redirect, file e stream.

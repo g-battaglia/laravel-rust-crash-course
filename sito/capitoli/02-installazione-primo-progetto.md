@@ -372,10 +372,3 @@ pg_isready -h localhost # deve rispondere "accepting connections"
 # Frontend bianco / asset mancanti:
 npm install && npm run dev # in un terminale separato se `laravel dev` non basta
 ```
-
----
-
-
-
-> Nel prossimo capitolo apriamo il cofano: struttura directory, configurazione
-> tipizzata, lifecycle della request, container e context.

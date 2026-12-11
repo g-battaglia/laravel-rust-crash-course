@@ -280,10 +280,3 @@ header fissi), conviene un tipo dedicato che implementa `IntoResponse` una
 volta sola invece di ripetere il builder in ogni handler. I test usano gli
 helper del Capitolo 12: asserzioni su status, JSON per chiave, redirect di
 destinazione e presenza dei flash di sessione.
-
----
-
-
-
-> Il capitolo successivo mette i filtri davanti agli handler: middleware propri,
-> gruppi web e api, sessione, cookie, CSRF e limiti di traffico.

@@ -271,8 +271,3 @@ pub fn new_search(_user: &User) -> bool {
 ```
 
 Nell'handler, il controllo `user.features().active(features::new_search).await?` restituisce il valore del flag per l'utente. Con lo store database occorre prima creare la tabella delle feature. Cambiare la percentuale nella funzione non modifica automaticamente i valori già memorizzati.
-
-
-
-> Da qui in poi il libro diventa riferimento: le appendici raccolgono la
-> cheat-sheet FastAPI contro Laravel e gli errori tipici con le relative correzioni.

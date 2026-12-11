@@ -283,8 +283,3 @@ Quando una rotta si comporta in modo strano (redirect doppio, header mancante,
 dall'alto verso il basso per l'ingresso e al contrario per l'uscita: il punto
 dove il comportamento cambia è quasi sempre un middleware fuori posto o
 dimenticato.
-
-
-
-> Il capitolo successivo scende al database: query builder fluente, schema,
-> migrazioni che viaggiano nel binario e dati iniziali con i seeder.

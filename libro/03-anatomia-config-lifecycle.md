@@ -363,10 +363,3 @@ posto. Non serve saperle scrivere. Serve riconoscere tre famiglie:
 1. `#[model]`, `#[laravel::input]` — descrivono dati (colonne, campi validati).
 2. `#[validate(...)]`, `#[middleware]` — dichiarano comportamento (regole, filtri).
 3. `create!`, `update!`, `redirect!`, `props!` — costruiscono valori in una riga.
-
----
-
-
-
-> Il capitolo successivo apre le rotte nel dettaglio: metodi, parametri,
-> gruppi, risorse convenzionali e generazione degli URL senza stringhe scritte a mano.

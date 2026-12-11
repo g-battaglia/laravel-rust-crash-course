@@ -282,7 +282,3 @@ client decide da solo cosa mostrare. Il 500 resta per gli imprevisti veri: tutto
 ciò che prevedi (validazione, permessi, assenze) ha un codice dedicato.
 
 Gli status HTTP descrivono l'esito della richiesta; non è necessario inventare un nuovo codice per ogni errore di dominio. I dettagli specifici possono essere espressi nel corpo della risposta.
-
-
-> Docs ufficiali (inglesi, versione 0.x beta): <https://laravel.com/rust/docs>.
-> Quando questo libro tace un dettaglio, la risposta sta lì.

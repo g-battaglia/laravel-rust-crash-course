@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
-import { useData, withBase } from 'vitepress'
-
-const ACCENTS = [
-  'rosewater', 'flamingo', 'pink', 'mauve', 'red', 'maroon', 'peach',
-  'yellow', 'green', 'teal', 'sky', 'sapphire', 'blue', 'lavender',
-] as const
-type Accent = typeof ACCENTS[number]
-const DEFAULT_ACCENT: Accent = 'mauve'
-const STORAGE_KEY = 'lrcc-accent'
+import { useData } from 'vitepress'
+import { ACCENTS, DEFAULT_ACCENT, STORAGE_KEY, normalizeAccent, type Accent } from '../accents'
 
 const { isDark, page } = useData()
 const current = ref<Accent>(DEFAULT_ACCENT)
@@ -18,15 +11,8 @@ const trigger = ref<HTMLButtonElement>()
 
 function applyAccent(name: Accent) {
   current.value = name
+  document.documentElement.dataset.ctpAccent = name
   try { localStorage.setItem(STORAGE_KEY, name) } catch { /* Facoltativo. */ }
-  // Mauve è incluso nel bundle; gli altri fogli sono risorse locali.
-  document.querySelectorAll('link[data-ctp-accent]').forEach(el => el.remove())
-  if (name === DEFAULT_ACCENT) return
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.dataset.ctpAccent = name
-  link.href = withBase(`/accents/mocha-${name}.css`)
-  document.head.appendChild(link)
 }
 
 function close(restoreFocus = false) {
@@ -43,10 +29,9 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  let saved: string | null = null
-  try { saved = localStorage.getItem(STORAGE_KEY) } catch { /* Facoltativo. */ }
-  const accent = ACCENTS.find(name => name === saved)
-  if (accent) applyAccent(accent)
+  // Il bootstrap nel documento ha già applicato il colore. Allineiamo
+  // soltanto lo stato del menu, senza modificare lo stile durante il mount.
+  current.value = normalizeAccent(document.documentElement.dataset.ctpAccent)
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onKeydown)
 })
@@ -71,10 +56,10 @@ onUnmounted(() => {
       @click="open = !open"
     >
       <!-- Un'unica icona neutra per tutte le impostazioni del tema. -->
-      <svg v-if="isDark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg class="appearance-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
       </svg>
-      <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <svg class="appearance-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
         <circle cx="12" cy="12" r="4" />
         <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
       </svg>
@@ -116,6 +101,9 @@ onUnmounted(() => {
   border-radius: 6px;
   color: var(--vp-c-text-2);
 }
+.appearance-moon { display: none; }
+:global(.dark) .appearance-moon { display: block; }
+:global(.dark) .appearance-sun { display: none; }
 .appearance-button:hover, .appearance-button[aria-expanded='true'] { color: var(--vp-c-text-1); background: var(--vp-c-default-soft); }
 .appearance-panel {
   position: absolute;

@@ -446,10 +446,3 @@ use crate::http::handlers::posts;
 
 Se vedi `cannot find type X in this scope`, nel 90% dei casi manca un `use`.
 Copia l'import dagli esempi dei docs e vai avanti.
-
----
-
-
-
-> Nel prossimo capitolo userai tutto questo per creare il tuo primo progetto,
-> configurare il database e avviare l'app con `laravel dev`.

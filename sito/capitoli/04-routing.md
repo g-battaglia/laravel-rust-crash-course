@@ -316,11 +316,3 @@ laravel route:list # tabella di metodo, URI, handler e middleware
    `handlers/mod.rs`: il compilatore lo segnala, basta aggiungere la riga.
 4. Dimenticare `.api_prefix` dopo aver versionato le API: i client chiamano
    `/api/users` mentre l'app risponde su `/api/v1/users`.
-
----
-
-
-
-> Il capitolo successivo entra negli handler: come dichiarano ciò di cui hanno
-> bisogno con gli argomenti e come una firma di funzione sostituisce buona parte
-> delle dipendenze esplicite di FastAPI.

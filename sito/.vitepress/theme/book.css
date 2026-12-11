@@ -95,8 +95,12 @@
   overflow-wrap: anywhere;
 }
 
-.VPSidebarItem.is-link .link { border-radius: 5px; }
-.VPSidebarItem.is-link.is-active .link {
+/* Lo stesso padding per tutte le voci evita spostamenti al cambio pagina. */
+.VPSidebarItem.is-link > .item > .link {
+  padding-inline: .625rem;
+  border-radius: 5px;
+}
+.VPSidebarItem.is-link.is-active > .item > .link {
   background: color-mix(in srgb, var(--vp-c-brand-1) 9%, transparent);
 }
 

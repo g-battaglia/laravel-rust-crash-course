@@ -308,10 +308,3 @@ Le scritture massive (`insert_many`, update su query) saltano hook ed eventi
 per performance: quando servono effetti collaterali, si itera o si accodano
 job espliciti. Nei test e nei seed gli eventi si silenziano per non spedire
 mail vere o toccare servizi esterni (Capitolo 12).
-
----
-
-
-
-> Il capitolo successivo chiude il cerchio della fiducia: chi sei (auth),
-> cosa puoi fare (autorizzazioni) e come custodire segreti e password.

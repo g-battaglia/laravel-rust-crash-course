@@ -1,5 +1,6 @@
 // .vitepress/config.mts — configurazione del sito (VitePress v2).
 import { defineConfig } from 'vitepress'
+import { initAccentScript } from './theme/accents.ts'
 
 export default defineConfig({
   title: 'Laravel Rust Crash Course',
@@ -11,6 +12,8 @@ export default defineConfig({
   base: '/laravel-rust-crash-course/',
   cleanUrls: true,
   lastUpdated: true,
+  // Seleziona l'accento prima del primo frame, non durante l'hydration.
+  head: [['script', { id: 'check-book-accent' }, initAccentScript]],
 
   markdown: {
     lineNumbers: true,

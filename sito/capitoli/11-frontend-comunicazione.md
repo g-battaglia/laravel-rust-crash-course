@@ -271,6 +271,3 @@ destinatario.
 Quando il frontend cresce, la trappola è duplicare in TypeScript le regole già
 scritte in Rust. Tieni la validazione vera sul server e usa quella client solo
 per il feedback immediato: due sorgenti di verità divergono al primo refactor.
-
-> Il capitolo successivo copre il lavoro fuori richiesta: cache, code, eventi,
-> comandi, schedulazioni, realtime e tutto ciò che serve per testare e pubblicare.

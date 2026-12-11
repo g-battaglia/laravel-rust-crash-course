@@ -313,10 +313,3 @@ println!("{}", sql); // SQL generato, parametri separati
 Il query log mostra testo, parametri e millisecondi: la query lenta si trova
 qui, non ipotizzando. Se una query del builder non torna, `to_sql` rivela se
 il problema è nel filtro (parentesi degli OR) o nei dati (tipo inatteso).
-
----
-
-
-
-> Il capitolo successivo sale di un livello: i modelli ORM, con relazioni,
-> validazioni di dominio, hook ed eventi del ciclo di vita.
