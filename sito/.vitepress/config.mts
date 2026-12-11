@@ -15,6 +15,8 @@ export default defineConfig({
   markdown: {
     lineNumbers: true,
     image: { lazyLoad: true },
+    // Evidenziazione codice coordinata col tema: Catppuccin nei due modi.
+    theme: { light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
   },
 
   themeConfig: {
