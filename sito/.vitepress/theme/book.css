@@ -58,6 +58,12 @@
   .VPHome .framework-intro h2 { margin-bottom: 1rem; }
 }
 
+/* Icone determinate dalla classe iniziale di html, senza attendere Vue.
+   Usiamo selettori non scoped per mantenere l'intero selettore discendente. */
+.accent-picker .appearance-moon { display: none; }
+.dark .accent-picker .appearance-moon { display: block; }
+.dark .accent-picker .appearance-sun { display: none; }
+
 /* Il selettore Aspetto riunisce modalità chiaro/scuro e accento. */
 .VPNavBar .appearance,
 .VPNavScreen .appearance,

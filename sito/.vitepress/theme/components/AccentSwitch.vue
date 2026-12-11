@@ -101,9 +101,6 @@ onUnmounted(() => {
   border-radius: 6px;
   color: var(--vp-c-text-2);
 }
-.appearance-moon { display: none; }
-:global(.dark) .appearance-moon { display: block; }
-:global(.dark) .appearance-sun { display: none; }
 .appearance-button:hover, .appearance-button[aria-expanded='true'] { color: var(--vp-c-text-1); background: var(--vp-c-default-soft); }
 .appearance-panel {
   position: absolute;
