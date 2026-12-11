@@ -1,10 +1,12 @@
 ---
-title: "Capitolo 00 — Come leggere `laravel::Result<Json<Vec<User>>>` (guida alla sintassi dei tipi)"
+title: "Capitolo 00 — Come leggere le firme dei tipi"
 book: "Laravel Rust Crash Course"
 lang: it
 ---
 
-# Capitolo 00 — Come leggere `laravel::Result<Json<Vec<User>>>`
+# Capitolo 00 — Come leggere le firme dei tipi
+
+`laravel::Result<Json<Vec<User>>>`
 
 > **Obiettivo:** non spaventarti più davanti alle firme dei tipi Rust.
 > **Idea centrale:** quella riga è una frase composta da 4 parole annidate.

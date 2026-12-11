@@ -89,21 +89,22 @@ onUnmounted(() => {
       type="button"
       class="accent-button"
       :class="{ open }"
-      :style="{ backgroundColor: currentHex }"
+      :title="`Accento: ${current}. Clicca per cambiare.`"
       :aria-label="`Colore d'accento: ${current}. Cambia accento`"
       :aria-expanded="open"
       aria-haspopup="menu"
       @click="open = !open"
     >
-      <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path
           fill="none"
-          stroke="rgba(17, 17, 27, 0.75)"
-          stroke-width="2.4"
+          :stroke="currentHex"
+          stroke-width="2"
           stroke-linecap="round"
           stroke-linejoin="round"
-          d="m6 9 6 6 6-6"
+          d="M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.7 12 2.7Z"
         />
+        <circle cx="12" cy="14" r="2.2" :fill="currentHex" />
       </svg>
     </button>
 
@@ -156,22 +157,26 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--vp-c-divider);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  opacity: 0.9;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .accent-button:hover {
-  transform: scale(1.12);
+  opacity: 1;
+  background: var(--vp-c-default-soft);
 }
 
 .accent-button.open {
-  outline: 2px solid var(--vp-c-text-1);
-  outline-offset: 2px;
+  background: var(--vp-c-default-soft);
 }
 
 .accent-menu {
