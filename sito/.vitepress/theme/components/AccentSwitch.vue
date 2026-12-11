@@ -2,6 +2,7 @@
 import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useData } from 'vitepress'
 import { ACCENTS, DEFAULT_ACCENT, STORAGE_KEY, normalizeAccent, type Accent } from '../accents'
+import ReadingSize from './ReadingSize.vue'
 
 const { isDark, page } = useData()
 const current = ref<Accent>(DEFAULT_ACCENT)
@@ -51,7 +52,7 @@ onUnmounted(() => {
       class="appearance-button"
       :aria-expanded="open"
       aria-label="Aspetto del sito"
-      title="Aspetto del sito"
+      title="Aspetto e dimensione del testo"
       aria-controls="book-appearance-panel"
       @click="open = !open"
     >
@@ -64,12 +65,14 @@ onUnmounted(() => {
         <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
       </svg>
     </button>
-    <div v-if="open" id="book-appearance-panel" class="appearance-panel" role="group" aria-label="Impostazioni aspetto">
+    <!-- Resta montato anche da chiuso: le scorciatoie di lettura funzionano sempre. -->
+    <div v-show="open" id="book-appearance-panel" class="appearance-panel" role="group" aria-label="Impostazioni aspetto">
       <div class="panel-title">Aspetto</div>
       <div class="mode-options" role="group" aria-label="Modalità">
         <button type="button" :aria-pressed="!isDark" @click="isDark = false">Chiaro</button>
         <button type="button" :aria-pressed="isDark" @click="isDark = true">Scuro</button>
       </div>
+      <ReadingSize />
       <div class="accent-heading">Colore d'accento</div>
       <div class="accent-grid" role="group" aria-label="Colori Catppuccin">
         <button
@@ -113,6 +116,9 @@ onUnmounted(() => {
   border-radius: 10px;
   box-shadow: var(--vp-shadow-3);
   white-space: normal;
+  max-height: calc(100dvh - var(--vp-nav-height) - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 50;
 }
 .panel-title { font-size: .875rem; font-weight: 600; margin-bottom: 10px; }

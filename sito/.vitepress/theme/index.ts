@@ -10,7 +10,6 @@ import './catppuccin-accents.css'
 import './book.css'
 import AccentSwitch from './components/AccentSwitch.vue'
 import HomeIntro from './components/HomeIntro.vue'
-import ReadingSize from './components/ReadingSize.vue'
 
 export default {
   extends: DefaultTheme,
@@ -19,7 +18,7 @@ export default {
   },
   Layout() {
     return h(DefaultTheme.Layout, null, {
-      'nav-bar-content-after': () => [h(ReadingSize), h(AccentSwitch)],
+      'nav-bar-content-after': () => h(AccentSwitch),
     })
   },
 }
