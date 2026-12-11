@@ -66,10 +66,58 @@ let tags: Vec<String> = vec!["rust".into(), "laravel".into()];
 
 ---
 
-## 1.3 Ownership e borrowing
+## 1.3 Memoria, stringhe, ownership e borrowing
 
-Python gestisce automaticamente la durata degli oggetti. Rust usa il sistema di ownership: **ogni valore ha un proprietario**. Quando il proprietario
-esce dallo scope, il valore viene liberato automaticamente.
+### Memoria del computer: stack, heap e dati statici
+
+Il programma compilato si trova sul disco. Quando il sistema operativo lo esegue, rende disponibili il codice e i dati nella memoria virtuale del processo. Per capire dove vivono le stringhe e che cosa succede quando una variabile esce dal proprio scope, bastano tre concetti:
+
+- **Memoria statica:** area contenente dati che possono restare validi per tutta l'esecuzione del programma, come i caratteri delle stringhe letterali.
+- **Stack:** memoria usata principalmente per le chiamate di funzione e le variabili locali di dimensione nota. Lo spazio dello stack riservato a una chiamata viene recuperato quando la funzione termina; i valori trasferiti al chiamante possono invece sopravvivere.
+- **Heap:** memoria utilizzata per allocazioni dinamiche, per esempio per una stringa che cresce o una collezione il cui numero di elementi non è noto in compilazione.
+
+Questa distinzione descrive un modello tipico della memoria; il compilatore può spostare o eliminare alcuni dati attraverso le ottimizzazioni.
+
+### Dove vivono le stringhe?
+
+Considera due variabili create con lo stesso testo:
+
+```rust
+let status = "ok";
+let status_owned = "ok".to_string();
+```
+
+Nel primo caso, il compilatore conosce già i caratteri di `"ok"` e può memorizzarli direttamente nei dati statici dell'eseguibile. Il tipo dedotto è `&'static str`: un riferimento a una sequenza UTF-8 disponibile per tutta l'esecuzione. Il riferimento contiene le informazioni necessarie per trovare il testo e conoscerne la lunghezza; non possiede i caratteri.
+
+Nel secondo caso, `.to_string()` crea una `String` posseduta, copiando i caratteri in un buffer allocato dinamicamente sullo heap. Una `String` conserva un puntatore a quel buffer, la sua lunghezza e la sua capacità. Può crescere quando è dichiarata mutabile.
+
+```text
+let status = "ok";
+
+Variabile locale             Dati statici del programma
++-----------------+          +--------+
+| riferimento     | -------> | "ok"   |
++-----------------+          +--------+
+
+let status_owned = "ok".to_string();
+
+Variabile locale             Heap
++-----------------+          +--------+
+| puntatore       | -------> | "ok"   |
+| lunghezza       |          +--------+
+| capacità        |
++-----------------+
+```
+
+| Tipo | Significato |
+|---|---|
+| `String` | Possiede il testo e gestisce la memoria dinamica. |
+| `&str` | Riferimento a testo esistente, valido per una durata stabilita dal compilatore. |
+| `&'static str` | Riferimento a testo valido per tutta l'esecuzione del programma. |
+
+### Ownership: chi possiede il dato
+
+L'ownership stabilisce quale valore è responsabile delle proprie risorse. Quando una `String` viene distrutta, Rust esegue la sua operazione di rilascio (`Drop`) e libera il buffer che possiede. Non è necessario chiamare manualmente una funzione di deallocazione.
 
 ```rust
 fn esempio_ownership() {
@@ -81,22 +129,37 @@ fn esempio_ownership() {
     // println!("{}", s1); // ERRORE: value borrowed after move
 
     println!("{}", s2); // ok: `s2` è il nuovo proprietario
-} // qui `s2` esce dallo scope e la memoria viene liberata. Niente GC.
+} // qui `s2` esce dallo scope e libera il buffer della stringa.
 ```
+
+Il passaggio di proprietà, chiamato *move*, trasferisce la responsabilità del buffer da `s1` a `s2`. Non copia i caratteri nello heap: Rust impedisce di utilizzare il vecchio proprietario affinché la stessa allocazione non venga liberata due volte. Una copia indipendente, quando serve, si ottiene con `.clone()`.
 
 ### Borrow immutabile: leggere senza possedere
 
+Un prestito (*borrow*) consente di usare un dato senza acquisirne la proprietà:
+
 ```rust
-fn stampa(nome: &String) {
-    // `nome` è un prestito (borrow): posso leggerlo, non liberarlo.
+let a = String::from("ciao");
+let b = &a; // &String: a resta il proprietario
+println!("{}", b);
+```
+
+`b` si riferisce alla stringa posseduta da `a`. Finché il prestito è utilizzato, Rust garantisce che il dato rimanga valido. Non viene allocato un secondo buffer di caratteri. Passare un riferimento a una funzione è particolarmente utile con stringhe o collezioni di grandi dimensioni.
+
+```rust
+fn stampa(nome: &str) {
+    // `nome` è un prestito del testo, senza trasferimento di proprietà.
     println!("ciao {}", nome);
 } // il borrow finisce qui, niente viene liberato.
 
 let s = String::from("Ada");
 stampa(&s); // passo un riferimento con `&`
 stampa(&s); // posso prestare quante volte voglio (in lettura)
-println!("{}", s); // `s` è ancora mia
+println!("{}", s); // `s` è ancora il proprietario
+stampa("Grace"); // accetta anche una stringa letterale
 ```
+
+Rust permette di convertire il riferimento `&String` in `&str`. Dichiarare il parametro come `&str` rende quindi la funzione utilizzabile anche con stringhe letterali, senza richiedere una `String` allocata nello heap.
 
 ### Borrow mutabile: modificare, ma in esclusiva
 
@@ -110,10 +173,10 @@ aggiungi_punto(&mut s); // un solo borrow mutabile alla volta
 println!("{}", s); // "ciao!"
 ```
 
-### Le tre regole (imparale a memoria)
+### Regole dei riferimenti
 
-1. Ogni valore ha **un solo proprietario**.
-2. Puoi avere **o** tanti borrow immutabili (`&T`) **o** un solo borrow mutabile (`&mut T`).
+1. Un buffer posseduto, come quello di una `String`, ha un responsabile della sua liberazione.
+2. Per lo stesso dato puoi avere più borrow immutabili (`&T`) oppure un borrow mutabile esclusivo (`&mut T`), finché quei riferimenti sono in uso.
 3. I riferimenti devono sempre essere **validi** (niente dangling pointer).
 
 ```rust
@@ -127,10 +190,7 @@ let r2 = &s; // secondo borrow immutabile ok
 
 ### Perché ti riguarda in Laravel
 
-Gli handler ricevono la request e i servizi **per valore o per riferimento**.
-Quando vedi `next.run(request).await` nei middleware, `request` viene
-*consumata* (move): è così che Axum evita copie e data race con migliaia
-di connessioni concorrenti su pochi thread Tokio.
+Gli handler ricevono la request e i servizi per valore o attraverso riferimenti. Quando vedi `next.run(request).await` nei middleware, `request` viene trasferita al passaggio successivo della pipeline: non puoi riutilizzarla dopo averne ceduto la proprietà. Eventuali informazioni necessarie al middleware vanno estratte prima di trasferire la richiesta.
 
 L'errore `borrowed value does not live long enough` indica che un riferimento durerebbe più a lungo del valore a cui punta. Puoi modificare la durata del riferimento o, quando serve davvero un valore indipendente, duplicare il dato con `.clone()`:
 
@@ -142,19 +202,25 @@ println!("{} {}", nome, copia);
 
 Clonare una `String` copia i suoi dati. Se una funzione deve soltanto leggerli, preferisci un riferimento come `&str`.
 
-### Stringhe e lifetime
+### Lifetime: per quanto tempo vale un riferimento?
 
-In Rust esistono due forme comuni di stringa: `String` possiede il testo, mentre `&str` è un riferimento a testo già esistente. Entrambe rappresentano testo UTF-8.
+Una *lifetime* descrive la durata durante la quale un riferimento può essere utilizzato validamente. Spesso Rust deduce questo vincolo automaticamente, senza richiedere annotazioni esplicite. Il seguente codice, invece, tenta di leggere una stringa dopo che il proprietario è stato distrutto:
 
 ```rust
-let nome: String = String::from("Ada");
-let riferimento: &str = nome.as_str();
-println!("{}", riferimento);
+// Questo frammento non compila.
+let b;
+
+{
+    let a = String::from("ciao");
+    b = &a;
+} // a esce dallo scope e il buffer viene liberato
+
+println!("{}", b); // riferimento non più valido
 ```
 
-Il riferimento a `nome` può essere utilizzato soltanto finché il testo posseduto da `nome` è valido. Una *lifetime* descrive questo vincolo al compilatore. Spesso Rust la deduce automaticamente e basta scrivere `&str`.
+Il compilatore rifiuta il programma: usare `b` dopo la chiusura del blocco significherebbe accedere a una risorsa che non esiste più. È possibile spostare l'utilizzo del riferimento all'interno del blocco, oppure trasferire una `String` posseduta se il testo deve sopravvivere al blocco.
 
-Una stringa letterale ha invece tipo `&'static str`, perché il testo è disponibile per tutta la durata del programma:
+Una stringa letterale ha invece tipo `&'static str`, perché i suoi caratteri fanno parte dei dati statici del programma:
 
 ```rust
 fn stato() -> &'static str {
@@ -162,7 +228,9 @@ fn stato() -> &'static str {
 }
 ```
 
-Non puoi restituire un riferimento a una stringa locale appena creata: la `String` verrebbe distrutta uscendo dalla funzione. Se il testo deve sopravvivere alla funzione che lo costruisce, puoi restituire direttamente la `String`, trasferendone la proprietà al chiamante.
+Il testo `"ok"` non appartiene a una `String` locale della funzione, quindi rimane valido anche dopo il ritorno di `stato()`. La lifetime `'static` riguarda il dato referenziato, non obbliga la variabile che conserva il riferimento a esistere per tutta l'esecuzione.
+
+Se il testo viene generato durante l'esecuzione, puoi restituire direttamente una `String`, trasferendone la proprietà al chiamante.
 
 ```rust
 fn saluto(nome: &str) -> String {
@@ -178,7 +246,21 @@ fn testo<'a>(valore: &'a str) -> &'a str {
 }
 ```
 
-Qui il riferimento restituito dipende dalla validità di quello ricevuto. L'annotazione `'a` non allunga la durata del dato: rende esplicita la relazione tra i riferimenti. Per i modelli ORM e i dati in ingresso, `String` è spesso la scelta più semplice, perché i valori appartengono alla struct e non dipendono da riferimenti esterni.
+Qui il riferimento restituito dipende dalla validità di quello ricevuto. L'annotazione `'a` non allunga la durata del dato: rende esplicita la relazione tra i riferimenti.
+
+### Scegliere tra `String`, `&str` e `&'static str`
+
+| Situazione | Tipo consigliato |
+|---|---|
+| Testo fisso, come un'etichetta o un messaggio costante | `&'static str` |
+| Testo generato a runtime o ricevuto da una richiesta, posseduto da una struct | `String` |
+| Una funzione deve soltanto leggere una stringa già disponibile | `&str` |
+
+Usare una `String` per testo fisso funziona, ma può comportare un'allocazione e una copia dei caratteri. Nei modelli ORM e nelle richieste HTTP è invece spesso appropriata, perché i valori appartengono alla struct e non dipendono da riferimenti esterni.
+
+### Differenza rispetto a Python
+
+La durata degli oggetti è un problema in entrambi i linguaggi. CPython gestisce normalmente gli oggetti attraverso il conteggio dei riferimenti e il garbage collector per i cicli. Rust verifica già in compilazione le regole di proprietà e di validità dei riferimenti; durante l'esecuzione le risorse vengono liberate quando i valori che le possiedono vengono distrutti. Questo permette di controllare più esplicitamente le allocazioni e le copie, un vantaggio per un server con molte richieste concorrenti. Le prestazioni effettive dipendono comunque dal codice e dal carico di lavoro.
 
 ---
 

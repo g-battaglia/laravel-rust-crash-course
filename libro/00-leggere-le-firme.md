@@ -220,22 +220,48 @@ let stato: &'static str = "ok";
 
 Questo non significa che la variabile `stato` o la struct `Health` debbano esistere per tutta la vita del programma: è il testo a cui il riferimento punta che rimane valido.
 
-Se invece il valore arriva da una query, da un form o viene costruito durante l'esecuzione, un campo `String` permette alla struct di possedere il proprio testo:
+### Chi possiede cosa nella risposta JSON?
+
+`Health { status: "ok", version: "1.0.0" }` crea un'istanza della struct. Quando la passiamo a `Json(...)`, il contenitore JSON ne acquisisce la proprietà. I campi di `Health` contengono soltanto riferimenti ai caratteri memorizzati nei dati statici del programma.
+
+```text
+Json
+ └── possiede Health
+        ├── status  ──> "ok"     (dati statici)
+        └── version ──> "1.0.0"  (dati statici)
+```
+
+Dopo che Laravel ha serializzato la risposta e l'istanza `Health` è stata distrutta, le stringhe letterali rimangono disponibili: la struct non ne possedeva la memoria.
+
+Per confrontare questo caso con una risposta che include un valore generato durante l'esecuzione, possiamo aggiungere l'orario corrente:
 
 ```rust
+use laravel::prelude::*;
+
 #[derive(Serialize)]
 pub struct HealthDynamic {
     pub status: String,
-    pub version: String,
+    pub time: String,
 }
 
-let health = HealthDynamic {
-    status: String::from("ok"),
-    version: format!("{}.{}", 1, 0),
-};
+pub async fn health_dynamic() -> Json<HealthDynamic> {
+    Json(HealthDynamic {
+        status: "ok".to_string(),
+        time: laravel::now().timestamp().to_string(),
+    })
+}
 ```
 
-`Health { status: "ok", version: "1.0.0" }` crea un'istanza della struct assegnando i valori ai campi. La successiva chiamata `Json(...)` avvolge quell'istanza nella risposta HTTP JSON.
+`"ok".to_string()` copia il testo della stringa letterale in una nuova `String`. `laravel::now()` restituisce l'ora corrente del framework; `.timestamp().to_string()` converte l'istante in testo (ad esempio `2026-10-05T19:30:00Z`). In Laravel è preferibile utilizzare questo orologio perché i test possono controllarlo, senza introdurre una dipendenza aggiuntiva per le date.
+
+```text
+Json
+ └── possiede HealthDynamic
+        ├── status: String ──> buffer "ok"       (heap)
+        └── time: String   ──> buffer timestamp  (heap)
+```
+
+In questo secondo esempio `HealthDynamic` possiede le due `String`. Quando viene distrutta dopo la serializzazione, Rust libera anche i loro buffer. Il campo `status` potrebbe rimanere di tipo `&'static str` per evitare un'allocazione superflua: una struct può contenere sia riferimenti statici sia dati posseduti. Il capitolo Rust approfondisce stack, heap, ownership, borrowing e lifetime.
 
 E con la lista di utenti:
 
