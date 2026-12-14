@@ -22,7 +22,15 @@ l'ordine di lettura è quello dei numeri.
 | `13-appendici.md` | A–N | Cheat-sheet FastAPI/Laravel ed errori tipici con correzioni |
 
 Conversione in EPUB: i file sono Markdown con frontmatter (titolo, libro, lingua).
-Un comando tipico con pandoc:
+Lo script `scripts/generate_epub.py` genera un EPUB già ottimizzato per KOBO
+(nessun colore di testo/sfondo forzato, così il tema scuro resta leggibile;
+blocchi di codice, codice inline, link e tabelle vanno sempre a capo):
+
+```bash
+python3 scripts/generate_epub.py  # scrive laravel-rust-crash-course.epub
+```
+
+In alternativa, un comando tipico con pandoc:
 
 ```bash
 pandoc libro/0*.md libro/1*.md \
